@@ -28,7 +28,7 @@
 <meta property="og:description" content="Unity热更新可以通过Lua框架（xLua, toLua等）或者HybridCLR实现。 xLua 下载的是 Lua 脚本，由 Lua VM 执行。HybridCLR 下载的是 C# DLL，由 HybridCLR 在 IL2CPP 中解释执行。 主要流程如果你项目使用 Addressables，那么 catalog.json、AB 包、New Build &#x2F; Update Build">
 <meta property="og:locale" content="en_US">
 <meta property="article:published_time" content="2026-08-20T10:13:46.000Z">
-<meta property="article:modified_time" content="2026-11-03T11:25:57.388Z">
+<meta property="article:modified_time" content="2026-11-27T07:58:23.994Z">
 <meta property="article:author" content="Haotian Luo">
 <meta property="article:tag" content="Hotfix">
 <meta name="twitter:card" content="summary">
@@ -201,7 +201,7 @@
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-11-03 19:25:57" itemprop="dateModified" datetime="2026-11-03T19:25:57+08:00">2026-11-03</time>
+                <time title="Modified: 2026-11-27 15:58:23" itemprop="dateModified" datetime="2026-11-27T15:58:23+08:00">2026-11-27</time>
               </span>
             <span class="post-meta-item">
               <span class="post-meta-item-icon">
@@ -321,26 +321,26 @@
 <li>HybridCLR</li>
 </ul>
 <blockquote>
-<p>catalog.json<br>“HotEntry”<br>→ hotcode_abc.bundle  </p>
-<p>hotcode_abc.bundle<br>→ Game.HotUpdate.dll.bytes  </p>
+<p>catalog.json<br>“HotEntry”<br>→ hotcode_abc.bundle</p>
+<p>hotcode_abc.bundle<br>→ Game.HotUpdate.dll.bytes</p>
 </blockquote>
 <p>运行时：</p>
 <figure class="highlight cs"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Assembly.Load(hotDllTextAsset.bytes);</span><br></pre></td></tr></table></figure>
 
 <p>HybridCLR 可能还多一组</p>
 <blockquote>
-<p>aotmetadata_abc.bundle<br>→ Game.Runtime.dll.bytes<br>→ System.dll.bytes  </p>
+<p>aotmetadata_abc.bundle<br>→ Game.Runtime.dll.bytes<br>→ System.dll.bytes</p>
 </blockquote>
 <p>这些 AOT 元数据要在加载热更新 DLL 前处理。</p>
 <h2 id="New-Build-Update-Build-对比"><a href="#New-Build-Update-Build-对比" class="headerlink" title="New Build &#x2F; Update Build 对比"></a>New Build &#x2F; Update Build 对比</h2><p>它们的发布方式一致。第一次发包：</p>
 <blockquote>
-<p>xLua：<br>New Build → Lua AB + Catalog → 打入&#x2F;上传  </p>
-<p>HybridCLR：<br>生成 HybridCLR 必要代码<br>→ 构建 Player<br>→ 打包热更新 DLL &#x2F; AOT 元数据到 AB<br>→ New Build → Catalog + AB  </p>
+<p>xLua：<br>New Build → Lua AB + Catalog → 打入&#x2F;上传</p>
+<p>HybridCLR：<br>生成 HybridCLR 必要代码<br>→ 构建 Player<br>→ 打包热更新 DLL &#x2F; AOT 元数据到 AB<br>→ New Build → Catalog + AB</p>
 </blockquote>
 <p>后续只改热更逻辑：</p>
 <blockquote>
-<p>xLua：<br>改 Lua → Update Previous Build → 上传新 Lua AB + Catalog  </p>
-<p>HybridCLR：<br>编译新 HotUpdate.dll<br>→ Update Previous Build<br>→ 上传新 DLL AB + Catalog  </p>
+<p>xLua：<br>改 Lua → Update Previous Build → 上传新 Lua AB + Catalog</p>
+<p>HybridCLR：<br>编译新 HotUpdate.dll<br>→ Update Previous Build<br>→ 上传新 DLL AB + Catalog</p>
 </blockquote>
 <p>两者都不是二进制增量补丁：</p>
 <ul>

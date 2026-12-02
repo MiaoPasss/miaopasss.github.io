@@ -358,7 +358,7 @@
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-11-24 17:31:17" itemprop="dateModified" datetime="2026-11-24T17:31:17+08:00">2026-11-24</time>
+                <time title="Modified: 2026-12-01 13:55:54" itemprop="dateModified" datetime="2026-12-01T13:55:54+08:00">2026-12-01</time>
               </span>
             <span class="post-meta-item">
               <span class="post-meta-item-icon">
@@ -406,15 +406,20 @@
 <li>从任一节点到叶子节点的所有路径都包含相同数目的黑色节点</li>
 </ol>
 <hr>
-<h1 id="并查集"><a href="#并查集" class="headerlink" title="并查集"></a>并查集</h1><p>并查集是一种用于管理元素所属集合的数据结构，实现为一个森林，其中每棵树表示一个集合，树中的节点表示对应集合中的元素</p>
+<h1 id="并查集"><a href="#并查集" class="headerlink" title="并查集"></a>并查集</h1><p>并查集是一种用于管理元素所属集合的数据结构，实现为一个森林，其中每棵树表示一个集合，树中的节点表示对应集合中的元素。<br>常用于<strong>检测无向图中的环</strong>：比较两个节点的代表节点（通常是根节点）是否相同，判断它们是否属于同一个集合。</p>
 <p>并查集支持以下两种操作：</p>
 <ul>
 <li>合并（Unite）：合并两个元素所属集合（合并对应的树）。</li>
 <li>查询（Find）：查询某个元素所属集合（查询对应的树的根节点），这可以用于判断两个元素是否属于同一集合。</li>
 </ul>
-<h2 id="路经压缩"><a href="#路经压缩" class="headerlink" title="路经压缩"></a>路经压缩</h2><p>如果查询过程中经过的每个元素都属于该集合，我们可以将其直接连到根节点以加快后续查询。</p>
+<h2 id="路经压缩"><a href="#路经压缩" class="headerlink" title="路经压缩"></a>路经压缩</h2><p>并查集用一棵树表示一个集合，<strong>根节点就是这个集合的代表</strong>。<br>第一次找代表人时沿途问路，找到后，让沿途的人都直接记住代表人是谁。</p>
+<p>比如 A -&gt; B -&gt; C -&gt; R 查询 A 属于哪个集合时，需要依次经过 B、C，最后找到 R。<br>既然已经确定这些节点的根都是 R，就没必要保留这么长的查找路线，可以把<strong>这次查询经过的节点</strong>直接连到 R：A -&gt; R, B -&gt; R, C -&gt; R</p>
+<ul>
+<li>并查集关心的是 “两个元素的根是否相同”，不关心中间经过谁。</li>
+<li>修改前后，A、B、C 的根都是 R，所以<strong>集合归属没变，只是查找路径变短了</strong>。</li>
+</ul>
 <figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// assignment expression </span></span><br><span class="line"><span class="comment">// size_t a; size_t b = (a = 10);</span></span><br><span class="line"><span class="function"><span class="type">size_t</span> <span class="title">dsu::find</span><span class="params">(<span class="type">size_t</span> x)</span> </span>&#123; <span class="keyword">return</span> pa[x] == x ? x : pa[x] = <span class="built_in">find</span>(pa[x]); &#125;</span><br></pre></td></tr></table></figure>
-
+<p>find 不只是找到根节点，还会顺便把查询路径上的节点直接连到根节点，这就是 “路径压缩”。<br>压缩的是这次查询经过的路径，不是一次性把整棵树的所有节点都改掉；集合成员也没有变化，只是父节点关系变得更扁平。</p>
 <hr>
 <h1 id="kd-树（k-d-tree）"><a href="#kd-树（k-d-tree）" class="headerlink" title="kd 树（k-d tree）"></a>kd 树（k-d tree）</h1><p>数据驱动 (Data-Driven) 的空间划分。k-d树的分割线（或分割面）的位置，是由数据点本身的位置决定的，目标是让分割后的两个子空间包含大致相同数量的点。<br>每个节点按一个维度（2D：x 或 y，3D：x&#x2F;y&#x2F;z）把空间分成两半<br>节点保存一个点&#x2F;对象，左子树保存该维度值更小的点，右子树保存更大的点</p>
 <h2 id="构建方式"><a href="#构建方式" class="headerlink" title="构建方式"></a>构建方式</h2><ol>
@@ -670,7 +675,7 @@
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-10-28 21:00:28" itemprop="dateModified" datetime="2026-10-28T21:00:28+08:00">2026-10-28</time>
+                <time title="Modified: 2026-12-01 13:58:23" itemprop="dateModified" datetime="2026-12-01T13:58:23+08:00">2026-12-01</time>
               </span>
             <span class="post-meta-item">
               <span class="post-meta-item-icon">
@@ -725,14 +730,52 @@
 <p>其中用来传递事件数据的类EventArgs，凡是用来传递事件数据的类，都是从这个类派生出来的<br>让自定义的传递事件数据的类继承EventArgs，就可以作为参数传入EventHandler委托类型了<br>将Object类型的变量转换为Customer类型的变量，我们可以用as操作符</p>
 <figure class="highlight cs"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="keyword">public</span> <span class="built_in">delegate</span> <span class="keyword">void</span> <span class="title">EventHandler</span>(<span class="params"><span class="built_in">object</span>? sender, EventArgs e</span>)</span>;</span><br><span class="line"></span><br><span class="line">Customer customer1 = _sender <span class="keyword">as</span> Customer;</span><br></pre></td></tr></table></figure>
 
-<h2 id="事件和委托的区别"><a href="#事件和委托的区别" class="headerlink" title="事件和委托的区别"></a>事件和委托的区别</h2><ul>
+<h2 id="事件和委托的区别"><a href="#事件和委托的区别" class="headerlink" title="事件和委托的区别"></a>事件和委托的区别</h2><p>委托类型规定了 <strong>事件拥有者</strong> 和 <strong>事件响应者</strong> 通知 和 接收 的消息必须是同一类型的消息</p>
+<ul>
 <li>事件其实是委托类型字段的包装器、限制器，限制外界对委托类型字段的访问。</li>
 <li>外界只能通过“+&#x3D;”和“-&#x3D;”两个操作符对事件进行添加事件处理器和移除事件处理器的操作，并不能去赋值和触发事件。</li>
 <li>事件是用来阻挡非法操作的“蒙版”，它绝对不是委托字段的本身</li>
 <li>类似的情况有字段和属性，属性是字段的包装器。字段能做的，属性都能做；属性能做的，字段不一定都能做</li>
 </ul>
 <p>总结：事件是用来“阉割”委托实例的，事件只能添加、删除事件处理器，不能赋值。外界只能用“+&#x3D;”和“-&#x3D;”去访问它，不能&#x3D;，不能从外部触发事件，也就是说，事件包含了委托类型字段的所有功能，但只是对外部暴露了“+&#x3D;”和“-&#x3D;”操作符。</p>
-<h2 id="事件和委托的关系"><a href="#事件和委托的关系" class="headerlink" title="事件和委托的关系"></a>事件和委托的关系</h2><p>委托类型规定了事件拥有者和事件响应者通知和接收的消息必须是同一类型的消息<br>约束了添加和移除事件时必须要使用与之匹配（同样类型）的事件处理器，即使用与之匹配（同样类型）的方法来处理响应这个事件</p>
+<h2 id="回调执行期间的订阅变更"><a href="#回调执行期间的订阅变更" class="headerlink" title="回调执行期间的订阅变更"></a>回调执行期间的订阅变更</h2><p>委托调用列表可以理解为一个<strong>快照</strong>。当前这次 Invoke 使用已经取得的调用列表，订阅变更不会修改这个快照。<br><code>event UnityAction</code> 的回调默认在调用 Invoke() 的线程上同步执行，不会自动切到后台线程：执行到它时，就立即调用监听者，不会自动放进待处理队列，也不会等所有 Update 结束。</p>
+<p>如果是普通 <strong>uGUI 按钮点击</strong>，流程可以理解为：<br><strong>EventSystem.Update 处理输入 → 识别点击 → 调用按钮事件 → 执行监听回调 → 返回继续处理。</strong> EventSystem 本身就在 Update 中把输入处理交给输入模块。</p>
+<p>例如，原来有 A、B、C 三个回调。执行 A 时：</p>
+<table>
+<thead>
+<tr>
+<th>A 中的操作</th>
+<th>本次执行顺序</th>
+<th>下次执行顺序</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>新增订阅 D</td>
+<td>A → B → C</td>
+<td>A → B → C → D</td>
+</tr>
+<tr>
+<td>取消订阅 B</td>
+<td>A → B → C，B 仍然执行</td>
+<td>A → C</td>
+</tr>
+<tr>
+<td>A 取消订阅自己</td>
+<td>A → B → C</td>
+<td>B → C</td>
+</tr>
+</tbody></table>
+<p>原因是 委托不可变：<code>+=</code>、<code>-=</code> 会生成新的委托并赋回事件字段，当前 Invoke() 仍持有原来的委托。<br>所以，<strong>取消订阅不代表它一定不会在正在进行的这轮分发中被调用；新增订阅也不会加入这一轮。</strong></p>
+<p>另外有两个容易踩的点：</p>
+<ul>
+<li>回调里再次 Invoke()：这次嵌套调用会读取更新后的订阅列表，并立刻同步执行；可能产生递归。</li>
+<li>某个回调抛出未捕获异常：本次调用立即中断，后面的订阅者不会执行。</li>
+</ul>
+<p><strong>单线程、没有嵌套 Invoke 时，UnityEvent 的结果与前面 C# event 的例子基本一致。</strong> 按目前 Unity 公开的 C# 实现，新增监听不会加入正在执行的这一轮；移除监听也不保证阻止它在本轮继续执行。</p>
+<ul>
+<li><strong>AddListener</strong>：修改运行时监听列表，标记执行列表需要更新。</li>
+<li><strong>RemoveListener</strong>：移除监听，并换成新的执行列表；但当前 Invoke 已经拿到旧列表，仍会继续遍历旧列表。</li>
+</ul>
 <hr>
 <figure class="highlight cs"><figcaption><span>完整示例（顾客点单）</span></figcaption><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">using</span> System;</span><br><span class="line"><span class="keyword">using</span> System.Collections.Generic;</span><br><span class="line"><span class="keyword">using</span> System.Linq;</span><br><span class="line"><span class="keyword">using</span> System.Text;</span><br><span class="line"><span class="keyword">using</span> System.Threading.Tasks;</span><br><span class="line"><span class="comment"><span class="doctag">///</span> <span class="doctag">&lt;summary&gt;</span></span></span><br><span class="line"><span class="comment"><span class="doctag">///</span> 事件的拥有者：顾客</span></span><br><span class="line"><span class="comment"><span class="doctag">///</span> 事件：点单</span></span><br><span class="line"><span class="comment"><span class="doctag">///</span> 事件的响应者：服务员</span></span><br><span class="line"><span class="comment"><span class="doctag">///</span> 事件处理器：计算最后金额</span></span><br><span class="line"><span class="comment"><span class="doctag">///</span> 事件订阅（+=操作符）</span></span><br><span class="line"><span class="comment"><span class="doctag">///</span> <span class="doctag">&lt;/summary&gt;</span></span></span><br><span class="line"><span class="keyword">namespace</span> <span class="title">EventDemo</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="comment">//声明一个委托类型</span></span><br><span class="line">    <span class="function"><span class="keyword">public</span> <span class="built_in">delegate</span> <span class="keyword">void</span> <span class="title">OrderEventHandler</span>(<span class="params">Customer customer, OrderEventArgs e</span>)</span>;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">class</span> <span class="title">EventExample</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="keyword">public</span> <span class="keyword">static</span> Customer customer = <span class="keyword">new</span> Customer();</span><br><span class="line">        <span class="keyword">public</span> <span class="keyword">static</span> Customer customer2 = <span class="keyword">new</span> Customer();</span><br><span class="line">        <span class="keyword">public</span> <span class="keyword">static</span> Waiter waiter = <span class="keyword">new</span> Waiter();</span><br><span class="line">        <span class="function"><span class="keyword">static</span> <span class="keyword">void</span> <span class="title">Main</span>()</span></span><br><span class="line">        &#123;</span><br><span class="line">            customer.OnOrder += waiter.CalculateBill;</span><br><span class="line">            customer2.OnOrder += waiter.CalculateBill;</span><br><span class="line"> </span><br><span class="line">            <span class="comment">//使用事件，事件只能由事件拥有者触发，不能在外部去触发</span></span><br><span class="line">            <span class="comment">//顾客1点了超大杯摩卡15+6 = 21</span></span><br><span class="line">            customer.Order(<span class="string">&quot;摩卡&quot;</span>, <span class="number">15</span>, OrderEventArgs.CoffeeSizeEnum.Venti);</span><br><span class="line">            <span class="comment">//顾客1点了中杯拿铁20</span></span><br><span class="line">            customer.Order(<span class="string">&quot;拿铁&quot;</span>, <span class="number">20</span>, OrderEventArgs.CoffeeSizeEnum.Tall);</span><br><span class="line">            <span class="comment">//顾客2点了中杯卡布奇诺</span></span><br><span class="line">            customer2.Order(<span class="string">&quot;卡布奇诺&quot;</span>, <span class="number">25</span>, OrderEventArgs.CoffeeSizeEnum.Tall);</span><br><span class="line">            customer.PayTheBill();</span><br><span class="line">            customer2.PayTheBill();</span><br><span class="line"> </span><br><span class="line">            <span class="comment">/*//如果使用委托，不使用事件，委托类型的字段可以在外部进行调用，意味着顾客2可以把自己点的东西记在顾客1的账单上</span></span><br><span class="line"><span class="comment">            //顾客1点了超大杯摩卡15+6 = 21</span></span><br><span class="line"><span class="comment">            OrderEventArgs e1 = new OrderEventArgs();</span></span><br><span class="line"><span class="comment">            e1.CoffeeName = &quot;摩卡&quot;;</span></span><br><span class="line"><span class="comment">            e1.CoffeePrice = 15;</span></span><br><span class="line"><span class="comment">            e1.CoffeeSize = OrderEventArgs.CoffeeSizeEnum.Venti;</span></span><br><span class="line"><span class="comment">            customer.OnOrder(customer, e1);</span></span><br><span class="line"><span class="comment">            //顾客1点了超大杯拿铁20+6 = 26，并记在了倒霉蛋顾客1的账单上</span></span><br><span class="line"><span class="comment">            OrderEventArgs e2 = new OrderEventArgs();</span></span><br><span class="line"><span class="comment">            e2.CoffeeName = &quot;拿铁&quot;;</span></span><br><span class="line"><span class="comment">            e2.CoffeePrice = 20;</span></span><br><span class="line"><span class="comment">            e2.CoffeeSize = OrderEventArgs.CoffeeSizeEnum.Venti;</span></span><br><span class="line"><span class="comment">            customer2.OnOrder(customer, e2);</span></span><br><span class="line"><span class="comment">            customer.PayTheBill();</span></span><br><span class="line"><span class="comment">            customer2.PayTheBill();*/</span></span><br><span class="line"> </span><br><span class="line"> </span><br><span class="line">            Console.Read();</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">class</span> <span class="title">Customer</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment">//声明一个点单事件</span></span><br><span class="line">        <span class="keyword">public</span> <span class="keyword">event</span> OrderEventHandler OnOrder;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">public</span> <span class="built_in">float</span> Bill &#123; <span class="keyword">get</span>; <span class="keyword">set</span>; &#125;</span><br><span class="line">        <span class="function"><span class="keyword">public</span> <span class="keyword">void</span> <span class="title">PayTheBill</span>()</span></span><br><span class="line">        &#123;</span><br><span class="line">            Console.WriteLine(<span class="string">&quot;I have to pay : &quot;</span> + Bill);</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="comment"><span class="doctag">///</span> <span class="doctag">&lt;summary&gt;</span></span></span><br><span class="line">        <span class="comment"><span class="doctag">///</span> 点餐（咖啡名称、价格、大小）</span></span><br><span class="line">        <span class="comment"><span class="doctag">///</span> <span class="doctag">&lt;/summary&gt;</span></span></span><br><span class="line">        <span class="comment"><span class="doctag">///</span> <span class="doctag">&lt;param name=&quot;coffeeName&quot;&gt;</span><span class="doctag">&lt;/param&gt;</span></span></span><br><span class="line">        <span class="comment"><span class="doctag">///</span> <span class="doctag">&lt;param name=&quot;coffeePrice&quot;&gt;</span><span class="doctag">&lt;/param&gt;</span></span></span><br><span class="line">        <span class="comment"><span class="doctag">///</span> <span class="doctag">&lt;param name=&quot;coffeeSize&quot;&gt;</span><span class="doctag">&lt;/param&gt;</span></span></span><br><span class="line">        <span class="function"><span class="keyword">public</span> <span class="keyword">void</span> <span class="title">Order</span>(<span class="params"><span class="built_in">string</span> coffeeName,<span class="built_in">float</span> coffeePrice, OrderEventArgs.CoffeeSizeEnum coffeeSize</span>)</span></span><br><span class="line">        &#123;</span><br><span class="line">            <span class="comment">//语法糖：如果事件不为空（因为简略声明事件时委托类型的字段被隐藏了）</span></span><br><span class="line">            <span class="keyword">if</span> (OnOrder != <span class="literal">null</span>)</span><br><span class="line">            &#123;</span><br><span class="line">                OrderEventArgs e = <span class="keyword">new</span> OrderEventArgs();</span><br><span class="line">                e.CoffeeName = coffeeName;</span><br><span class="line">                e.CoffeePrice = coffeePrice;</span><br><span class="line">                e.CoffeeSize = coffeeSize;</span><br><span class="line">                <span class="comment">//事件只能由事件拥有者触发：限制只能自己给自己点单</span></span><br><span class="line">                OnOrder(<span class="keyword">this</span>, e);</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">class</span> <span class="title">Waiter</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment">//计算账单金额</span></span><br><span class="line">        <span class="function"><span class="keyword">public</span> <span class="keyword">void</span> <span class="title">CalculateBill</span>(<span class="params">Customer customer, OrderEventArgs e</span>)</span></span><br><span class="line">        &#123;</span><br><span class="line">            <span class="built_in">float</span> finalPrice = <span class="number">0</span>;</span><br><span class="line">            <span class="keyword">switch</span> (e.CoffeeSize)</span><br><span class="line">            &#123;</span><br><span class="line">                <span class="keyword">case</span> OrderEventArgs.CoffeeSizeEnum.Tall:</span><br><span class="line">                    finalPrice = e.CoffeePrice; <span class="comment">//中杯，原价</span></span><br><span class="line">                    <span class="keyword">break</span>;</span><br><span class="line">                <span class="keyword">case</span> OrderEventArgs.CoffeeSizeEnum.Grand:</span><br><span class="line">                    finalPrice = e.CoffeePrice + <span class="number">3</span>; <span class="comment">//大杯：原价+3元</span></span><br><span class="line">                    <span class="keyword">break</span>;</span><br><span class="line">                <span class="keyword">case</span> OrderEventArgs.CoffeeSizeEnum.Venti:</span><br><span class="line">                    finalPrice = e.CoffeePrice + <span class="number">6</span>; <span class="comment">//超大杯：原价+6元</span></span><br><span class="line">                    <span class="keyword">break</span>;</span><br><span class="line">            &#125;</span><br><span class="line">            customer.Bill += finalPrice;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">class</span> <span class="title">OrderEventArgs</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment">// 咖啡是大杯、中杯还是小杯</span></span><br><span class="line">        <span class="keyword">public</span> <span class="built_in">enum</span> CoffeeSizeEnum &#123; Tall,Grand,Venti&#125;<span class="comment">//默认为静态</span></span><br><span class="line">        <span class="keyword">public</span> CoffeeSizeEnum CoffeeSize &#123; <span class="keyword">get</span>; <span class="keyword">set</span>; &#125;</span><br><span class="line">        <span class="comment">// 咖啡价格</span></span><br><span class="line">        <span class="keyword">public</span> <span class="built_in">float</span> CoffeePrice &#123; <span class="keyword">get</span>; <span class="keyword">set</span>; &#125;</span><br><span class="line">        <span class="comment">// 咖啡名称</span></span><br><span class="line">        <span class="keyword">public</span> <span class="built_in">string</span> CoffeeName &#123; <span class="keyword">get</span>; <span class="keyword">set</span>; &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 
@@ -777,7 +820,7 @@
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
           
-            <a href="/2026/02/11/%E9%9D%A2%E5%90%91%E5%AF%B9%E8%B1%A1%E4%B8%8E%E8%99%9A%E5%87%BD%E6%95%B0/" class="post-title-link" itemprop="url">面向对象与虚函数</a>
+            <a href="/2026/02/11/%E9%9D%A2%E5%90%91%E5%AF%B9%E8%B1%A1%E4%B8%8E%E8%99%9A%E5%87%BD%E6%95%B0/" class="post-title-link" itemprop="url">面向对象</a>
         </h2>
 
         <div class="post-meta">
@@ -786,10 +829,16 @@
                 <i class="far fa-calendar"></i>
               </span>
               <span class="post-meta-item-text">Posted on</span>
-              
 
-              <time title="Created: 2026-02-11 15:17:32 / Modified: 16:38:08" itemprop="dateCreated datePublished" datetime="2026-02-11T15:17:32+08:00">2026-02-11</time>
+              <time title="Created: 2026-02-11 15:17:32" itemprop="dateCreated datePublished" datetime="2026-02-11T15:17:32+08:00">2026-02-11</time>
             </span>
+              <span class="post-meta-item">
+                <span class="post-meta-item-icon">
+                  <i class="far fa-calendar-check"></i>
+                </span>
+                <span class="post-meta-item-text">Edited on</span>
+                <time title="Modified: 2026-12-01 17:03:59" itemprop="dateModified" datetime="2026-12-01T17:03:59+08:00">2026-12-01</time>
+              </span>
             <span class="post-meta-item">
               <span class="post-meta-item-icon">
                 <i class="far fa-folder"></i>
@@ -819,9 +868,24 @@
 <li><p>多态 Polymorphism<br>同一接口在不同情形下有不同的表现形式。简单来说，即父类指针或引用指向子类对象，并调用子类重写后的方法。<br>如果多个派生类同时实现了一个接口，通过实例化此接口也可以展现出多态的特性。</p>
 </li>
 </ul>
+<h2 id="编译时多态：编译器提前决定"><a href="#编译时多态：编译器提前决定" class="headerlink" title="编译时多态：编译器提前决定"></a>编译时多态：编译器提前决定</h2><ul>
+<li><strong>函数重载</strong>：同名函数有不同的参数类型。传入整数还是字符串，编译器根据参数表达式的类型选择对应函数。</li>
+<li><strong>模板</strong>：同一套逻辑用于不同类型，编译器根据模板参数生成或选择相应实现。<br>可以理解为：<strong>程序还没运行，调用的实现就已经确定了。</strong></li>
+</ul>
+<h2 id="运行时多态：根据实际对象决定"><a href="#运行时多态：根据实际对象决定" class="headerlink" title="运行时多态：根据实际对象决定"></a>运行时多态：根据实际对象决定</h2><p>主要通过<strong>继承、虚函数、重写</strong>实现，通常通过基类指针或引用调用。</p>
+<ul>
+<li>“动物” 定义虚函数 “叫”。</li>
+<li>“猫” 重写为喵喵叫，“狗” 重写为汪汪叫。</li>
+<li>一个 “动物指针” 运行时可能指向猫，也可能指向狗。通过这个指针调用 “叫”，会执行<strong>实际对象对应的实现</strong>。<br>可以理解为：<strong>编译时只知道它是 “动物”，运行时才根据实际对象选择猫或狗的实现。</strong></li>
+</ul>
+<p>**重载主要看表达式的静态类型；虚函数分派看对象的动态类型。**比如，一个 “动物指针” 实际指向猫：</p>
+<ul>
+<li><strong>静态类型</strong>：动物指针 -&gt; 编译器看到的类型。</li>
+<li><strong>动态类型</strong>：猫 -&gt; 它实际指向的对象类型。<br>因此，即使实际对象是猫，<strong>普通重载也不会自动按 “猫” 来选择</strong>；通过基类指针调用被重写的虚函数，才会根据实际对象执行猫的版本。</li>
+</ul>
 <h1 id="虚函数"><a href="#虚函数" class="headerlink" title="虚函数"></a>虚函数</h1><p>当继承链中虚函数 &gt;&#x3D; 1，则在compile time编译时生成虚函数表vtable映射到虚函数<br>继承链中的每个包含虚函数的类都有一个属于自己的 vtable (虚函数表)<br>在runtime运行时，子类的构造函数中为vptr赋值指向vtable</p>
 <p>父类指针调用虚函数时，子类复写的虚函数被调用<br>查询vtable找到虚函数的入口地址并执行<br>父类指针指向子类对象，或父类引用绑定子类对象，父类对象vptr变成子类对象vptr，查询子类vtable</p>
-<h2 id="virtual-vs-new"><a href="#virtual-vs-new" class="headerlink" title="virtual vs. new"></a>virtual vs. new</h2><p><img src="/2026/02/11/%E9%9D%A2%E5%90%91%E5%AF%B9%E8%B1%A1%E4%B8%8E%E8%99%9A%E5%87%BD%E6%95%B0/p1.png" title="不同情况下的同名函数"> <br></p>
+<h2 id="virtual-vs-new"><a href="#virtual-vs-new" class="headerlink" title="virtual vs. new"></a>virtual vs. new</h2><p><img src="/p1.png" title="不同情况下的同名函数"> <br></p>
 <p><u><strong>Note:</strong></u> <em>virtual</em> + <em>override</em> are resolved at runtime (so <em>override</em> really overrides <em>virtual</em> methods), while <em>new</em> just create new method with the same name, and hides the old, it is resolved at compile time -&gt; your compiler will call the method it ‘sees’.</p>
 
       

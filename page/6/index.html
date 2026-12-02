@@ -731,7 +731,7 @@
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-03-03 11:44:52" itemprop="dateModified" datetime="2026-03-03T11:44:52+08:00">2026-03-03</time>
+                <time title="Modified: 2026-12-01 16:26:08" itemprop="dateModified" datetime="2026-12-01T16:26:08+08:00">2026-12-01</time>
               </span>
             <span class="post-meta-item">
               <span class="post-meta-item-icon">
@@ -754,62 +754,73 @@
     <div class="post-body" itemprop="articleBody">
 
       
-          <h1 id="一、单一职责原则（Single-Responsibility-Principle，SRP）"><a href="#一、单一职责原则（Single-Responsibility-Principle，SRP）" class="headerlink" title="一、单一职责原则（Single Responsibility Principle，SRP）"></a>一、单一职责原则（Single Responsibility Principle，SRP）</h1><p>定义：<br>一个类应该只有一个引起变化的原因，或者说一个类应该只有一个责任。</p>
+          <h1 id="单一职责原则（Single-Responsibility-Principle，SRP）"><a href="#单一职责原则（Single-Responsibility-Principle，SRP）" class="headerlink" title="单一职责原则（Single Responsibility Principle，SRP）"></a>单一职责原则（Single Responsibility Principle，SRP）</h1><p>定义：<br>一个类或模块应围绕一项内聚的业务职责组织代码，避免承担由不同业务角色或不同变化来源驱动的职责。<br>判断是否需要拆分，在于这些功能是否会因为不同的原因而独立变化。</p>
 <p>关键思想：</p>
-<ol>
-<li>一个类应该专注于一种类型的任务，只有一个责任；</li>
-<li>一个类应该只有一个原因引起它变化。</li>
-</ol>
+<ul>
+<li>把 <strong>因同一业务原因变化</strong> 的功能放在一起，把 <strong>因不同业务原因变化</strong> 的功能分开。</li>
+<li>判断职责是否单一，要看变化原因，即一个类应该只有一个原因引起它变化。</li>
+</ul>
+<p>正面例子：<br>小怪巡逻类负责巡逻行为，存档类负责保存小怪状态；调整巡逻规则和修改存档格式，可以分别修改对应的类。</p>
+<p>反面例子：<br>一个小怪类既处理巡逻行为，又负责存档文件的读写；调整巡逻规则或修改存档格式，都要修改这个类。</p>
 <br>
 
-<h1 id="二、里氏替换原则（Liskov-Substitution-Principle，LSP）"><a href="#二、里氏替换原则（Liskov-Substitution-Principle，LSP）" class="headerlink" title="二、里氏替换原则（Liskov Substitution Principle，LSP）"></a>二、里氏替换原则（Liskov Substitution Principle，LSP）</h1><p>定义：<br>任何基类可以出现的地方，其子类一定可以出现，而程序仍然能够保持正确性。换句话说，子类应该能够替代其基类而不引起程序错误。</p>
+<h1 id="里氏替换原则（Liskov-Substitution-Principle，LSP）"><a href="#里氏替换原则（Liskov-Substitution-Principle，LSP）" class="headerlink" title="里氏替换原则（Liskov Substitution Principle，LSP）"></a>里氏替换原则（Liskov Substitution Principle，LSP）</h1><p>定义：<br>在依赖基类型行为契约的程序中，用子类型对象替换基类型对象后，程序仍应保持正确性。子类型可以改变实现方式，但不能破坏基类型对调用者作出的行为承诺。<br>任何基类可以出现的地方，其子类一定可以出现。子类型应遵守基类型的行为契约，并且能够按照期望使用。</p>
 <p>关键思想：</p>
-<ol>
-<li>子类型必须能够替代基类型，而程序的行为不会发生变化。</li>
-<li>子类型应该继承基类型的行为，并且能够按照期望使用。</li>
-</ol>
+<ul>
+<li>子类型不能加强前置条件，即不能要求调用者满足比基类型更严格的条件。</li>
+<li>子类型不能削弱后置条件，即不能减少基类型承诺的结果保证。</li>
+<li>子类型应保持基类型的不变量及其他行为约束。</li>
+<li>子类型不能引入基类型契约不允许的异常行为。</li>
+</ul>
+<p>正面例子：<br>可移动小怪的基类型承诺能按约定移动到合法位置；普通小怪和精英小怪虽然移动速度不同，但都遵守这一承诺，调用方可以替换使用。</p>
+<p>反面例子：<br>固定不动的小怪继承上述可移动小怪类型，却直接忽略移动指令；虽然没有报错，但仍然破坏了基类型承诺的移动行为。</p>
 <br>
 
-<h1 id="三、迪米特原则（Law-of-Demeter，LoD）"><a href="#三、迪米特原则（Law-of-Demeter，LoD）" class="headerlink" title="三、迪米特原则（Law of Demeter，LoD）"></a>三、迪米特原则（Law of Demeter，LoD）</h1><p>迪米特原则也被称为最少知识原则（Principle of Least Knowledge，PLK）或者直接调用原则（Least Knowledge for Law of Demeter，LKP），是面向对象设计中的一个原则，其核心思想是降低类之间的耦合度，减少对象之间的相互依赖。</p>
-<p>定义：<br>一个对象应该对其他对象保持最少的了解。具体来说，一个类不应该直接调用其他类的内部方法，而是通过它自己的方法或者通过传递给它的对象来完成某项操作</p>
-<p>关键点：</p>
-<ol>
-<li>一个对象应该对其他对象有最少的了解。</li>
-<li>类与类之间应该尽量减少耦合。</li>
-<li>不要直接访问其他对象的内部成员，而应该通过该对象提供的公共方法来进行间接访问。</li>
-</ol>
+<h1 id="迪米特原则（Law-of-Demeter，LoD）"><a href="#迪米特原则（Law-of-Demeter，LoD）" class="headerlink" title="迪米特原则（Law of Demeter，LoD）"></a>迪米特原则（Law of Demeter，LoD）</h1><p>定义：<br>迪米特原则也被称为最少知识原则（Principle of Least Knowledge，PLK），其核心思想是降低类之间的耦合度，减少对象之间的相互依赖。<br>一个对象应尽量只与直接相关的对象交互，避免通过这些对象继续访问陌生对象，从而减少对其他对象内部结构的了解和依赖。</p>
+<p>关键思想：</p>
+<ul>
+<li>尽量与直接协作的对象交互，避免深入访问对象关系链。</li>
+<li>告诉对象要完成什么操作，而不是取出它的内部对象后自行操作。</li>
+<li>不要为了缩短调用链而机械地增加转发方法，应兼顾接口清晰度和维护成本。</li>
+</ul>
+<p>正面例子：<br>游戏界面请求角色 “装备道具”，由角色协调背包和装备栏，界面不需要了解角色内部的对象关系。</p>
+<p>反面例子：<br>游戏界面先从角色取得背包，再取得背包中的道具列表，自行移除道具并修改装备栏，依赖了角色内部的对象结构。</p>
 <br>
 
-<h1 id="四、依赖倒置原则（Dependency-Inversion-Principle，DIP）"><a href="#四、依赖倒置原则（Dependency-Inversion-Principle，DIP）" class="headerlink" title="四、依赖倒置原则（Dependency Inversion Principle，DIP）"></a>四、依赖倒置原则（Dependency Inversion Principle，DIP）</h1><p>定义：<br>高层模块不应该依赖于低层模块，两者都应该依赖于抽象。</p>
-<p>抽象不应该依赖于细节，细节应该依赖于抽象。</p>
-<p>这意味着在设计系统时，应该避免高层次模块（比如模块的业务逻辑）依赖于低层次模块（比如数据库操作或具体实现类），而应该依赖于抽象，即接口或抽象类。这样可以使系统更加灵活，易于扩展和维护。</p>
-<p>关键点：</p>
+<h1 id="依赖倒置原则（Dependency-Inversion-Principle，DIP）"><a href="#依赖倒置原则（Dependency-Inversion-Principle，DIP）" class="headerlink" title="依赖倒置原则（Dependency Inversion Principle，DIP）"></a>依赖倒置原则（Dependency Inversion Principle，DIP）</h1><p>定义：<br>高层业务逻辑应依赖<strong>表达其所需能力的抽象契约</strong>，低层实现则实现这些<strong>契约</strong>。接口或抽象类是常见实现手段，并且抽象不应暴露数据库、框架等具体实现细节。<br>这意味着在设计系统时，应该避免高层次模块依赖于低层次模块，而应该依赖于抽象，这样可以使系统更加灵活，易于扩展和维护。</p>
+<p>依赖倒置关注设计上的依赖方向；依赖注入是提供依赖对象的一种方式，两者不是同一个概念。<strong>“客户端怎么拿到依赖”，可以粗略概括为以下两种</strong></p>
 <ol>
-<li>高层次的模块（例如业务逻辑）不应该依赖于低层次的模块（例如具体实现），两者都应该依赖于抽象（接口或抽象类）。</li>
-<li>抽象不应该依赖于具体的实现，具体的实现应该依赖于抽象。</li>
+<li><strong>外部传入</strong>：依赖注入。</li>
+<li><strong>自己通过间接入口获取</strong>：服务定位器、工厂等；工厂不一定就是服务定位器。<br>但不能是客户端<strong>内部创建</strong>：存档服务既负责业务，也决定使用哪种存储。</li>
 </ol>
+<p>关键思想：</p>
+<ul>
+<li>高层次的模块（例如业务逻辑）不应该依赖于低层次的模块（例如数据库操作或具体实现类），两者都应该依赖于抽象（接口或抽象类）。</li>
+<li>抽象定义需要什么能力，具体实现遵守这些约定，而不是让抽象依赖实现细节。</li>
+</ul>
+<p>正面例子：<br>角色存档服务依赖 “存档存储” 接口，本地文件存储和云存储分别实现该接口；由外部选择具体实现并传入，角色存档服务只负责组织和保存角色数据，不关心数据存在哪里。</p>
+<p>反面例子：<br>角色存档服务内部直接创建本地文件存储类；改用云存储时，必须修改角色存档服务，而不能只替换存储实现。</p>
 <br>
 
-<h1 id="五、接口隔离原则（Interface-Segregation-Principle，ISP）"><a href="#五、接口隔离原则（Interface-Segregation-Principle，ISP）" class="headerlink" title="五、接口隔离原则（Interface Segregation Principle，ISP）"></a>五、接口隔离原则（Interface Segregation Principle，ISP）</h1><p>定义：<br>接口隔离原则是面向对象设计中的一条原则，它强调一个类不应该强制依赖它不使用的接口。具体来说，一个类对其他类的依赖关系应该建立在最小的接口集上。</p>
-<p>关键点：</p>
-<ol>
-<li>一个类不应该被迫依赖它不使用的接口。</li>
-<li>客户端不应该被迫依赖它不使用的方法。</li>
-</ol>
-<p>这两点意味着接口设计应该精简，只包含客户端需要的方法，避免将不相关的方法强行放在同一个接口中。</p>
+<h1 id="接口隔离原则（Interface-Segregation-Principle，ISP）"><a href="#接口隔离原则（Interface-Segregation-Principle，ISP）" class="headerlink" title="接口隔离原则（Interface Segregation Principle，ISP）"></a>接口隔离原则（Interface Segregation Principle，ISP）</h1><p>定义：<br>一个类不应该强制依赖它不使用的接口。具体来说，一个类对其他类的依赖关系应该建立在最小的接口集上。<br>客户端不应被迫依赖它不使用的方法。接口应围绕客户端的实际需求和使用角色进行划分，避免将不相关的能力放进同一个庞大接口。</p>
+<p>关键思想：</p>
+<ul>
+<li>按客户端需求划分接口，而不是按实现类拥有的全部能力设计接口。</li>
+<li>保持接口内的方法内聚，避免混入无关能力耦合。</li>
+</ul>
+<p>正面例子：<br>将移动、对话能力分成不同接口，小怪只依赖移动接口；村民 NPC 可以按需同时实现移动和对话接口。</p>
+<p>反面例子：<br>把移动、对话方法放在同一个角色接口里；只负责控制小怪移动的模块，也被迫依赖对话方法。</p>
 <br>
 
-<h1 id="六、开闭原则（Open-Closed-Principle，OCP）"><a href="#六、开闭原则（Open-Closed-Principle，OCP）" class="headerlink" title="六、开闭原则（Open&#x2F;Closed Principle，OCP）"></a>六、开闭原则（Open&#x2F;Closed Principle，OCP）</h1><p>定义：<br>开闭原则是面向对象设计中的一个基本原则，它由勃兰特·梅耶（Bertrand Meyer）提出，并由罗伯特·C·马丁（Robert C. Martin）进一步发扬光大。该原则的定义是：</p>
-<p>软件实体（类、模块、函数等）应该对扩展开放，对修改关闭。</p>
-<p>这意味着一个软件实体可以通过扩展来应对新的行为需求，而不需要修改已有的代码。这可以通过抽象和接口实现，以确保对于新增功能的引入，不需要修改现有的代码，而是通过扩展来实现。</p>
-<p>关键点：</p>
-<ol>
-<li>对扩展开放： 新的功能应该通过新增代码而不是修改已有代码的方式引入。</li>
-<li>对修改关闭： 已有的代码在引入新的功能时不应该被修改，以确保稳定性。</li>
-</ol>
-<hr>
-<h1 id="Credits"><a href="#Credits" class="headerlink" title="Credits"></a>Credits</h1><p>六大设计原则举例说明：<a target="_blank" rel="noopener" href="https://blog.csdn.net/qq_45165610/article/details/136027921">https://blog.csdn.net/qq_45165610/article/details/136027921</a></p>
-<hr>
+<h1 id="开闭原则（Open-Closed-Principle，OCP）"><a href="#开闭原则（Open-Closed-Principle，OCP）" class="headerlink" title="开闭原则（Open&#x2F;Closed Principle，OCP）"></a>开闭原则（Open&#x2F;Closed Principle，OCP）</h1><p>定义：<br>针对预期的改动，通过合理的抽象和扩展点支持新增行为，尽量减少对已有稳定逻辑的修改。<strong>扩展点，就是程序预留的、可以接入新行为的地方。</strong> 它通常表现为接口、可重写的方法、回调或插件机制。<br>这意味着一个软件实体可以通过扩展点来应对新的行为需求，无需重写正在稳定运行的代码，从而降低回归风险。</p>
+<p>关键思想：</p>
+<ul>
+<li>对扩展开放：通过新增实现、策略、插件等方式支持新的行为。</li>
+<li>对修改关闭：新增功能时，优先通过已有的扩展点实现，尽量减少对核心逻辑的修改。</li>
+<li>开闭原则不是禁止修改代码，而是减少变化对稳定代码的影响，也不要求为所有可能的变化提前设计扩展点。</li>
+</ul>
+<p>正面例子：<br>结算程序通过优惠策略计算优惠；增加会员优惠时，新增并接入会员优惠策略，不修改原有结算逻辑。</p>
+<p>反面例子：<br>结算方法内部用大量条件分支处理不同优惠，每增加一种优惠，都要修改这个方法。</p>
 
       
     </div>
