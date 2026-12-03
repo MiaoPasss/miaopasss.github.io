@@ -33,7 +33,7 @@
 <meta property="og:image" content="https://miaopasss.github.io/2025/08/14/%E6%B8%B2%E6%9F%93%E7%AE%A1%E7%BA%BF%E6%A6%82%E8%A7%88/p4.png">
 <meta property="og:image" content="https://miaopasss.github.io/2025/08/14/%E6%B8%B2%E6%9F%93%E7%AE%A1%E7%BA%BF%E6%A6%82%E8%A7%88/p5.png">
 <meta property="article:published_time" content="2025-08-14T09:45:38.000Z">
-<meta property="article:modified_time" content="2026-11-24T10:14:35.200Z">
+<meta property="article:modified_time" content="2026-12-03T06:53:57.703Z">
 <meta property="article:author" content="Haotian Luo">
 <meta property="article:tag" content="Rendering pipeline">
 <meta property="article:tag" content="Shader">
@@ -208,7 +208,7 @@
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-11-24 18:14:35" itemprop="dateModified" datetime="2026-11-24T18:14:35+08:00">2026-11-24</time>
+                <time title="Modified: 2026-12-03 14:53:57" itemprop="dateModified" datetime="2026-12-03T14:53:57+08:00">2026-12-03</time>
               </span>
             <span class="post-meta-item">
               <span class="post-meta-item-icon">
@@ -277,7 +277,7 @@
 <h1 id="图元-vs-片元"><a href="#图元-vs-片元" class="headerlink" title="图元 vs 片元"></a>图元 vs 片元</h1><ul>
 <li>图元</li>
 </ul>
-<p>渲染图元（rendering primitives）为图形渲染开发接口中用来描述各种图形元素的图形数据，所对应的就是绘图界面上看得见的实体，它包括了渲染所需的几何信息，可以是顶点数据、线段、多边形等。</p>
+<p>渲染图元（rendering primitives）是图形渲染开发接口中用来描述各种图形元素的图形数据，所对应的就是绘图界面上看得见的实体，它包括了渲染所需的几何信息，可以是顶点数据、线段、多边形等。</p>
 <p><img src="/2025/08/14/%E6%B8%B2%E6%9F%93%E7%AE%A1%E7%BA%BF%E6%A6%82%E8%A7%88/p4.png" title="图元的数据类型"> <br></p>
 <p>图元至少要包含一个顶点（Vertex）；一个顶点定义了2D或3D坐标系中一个点，也同样定义了若干个可以影响如何把顶点渲染到屏幕上的属性，如：</p>
 <p><img src="/2025/08/14/%E6%B8%B2%E6%9F%93%E7%AE%A1%E7%BA%BF%E6%A6%82%E8%A7%88/p5.png" title="图元顶点所包含的信息"> <br></p>
@@ -285,6 +285,49 @@
 <li>片元</li>
 </ul>
 <p>在GPU流水线中的三角形遍历阶段，将会检查每个像素是否被一个三角网格所覆盖；如果被覆盖的话，就会生成一个片元（fragment）；需要注意的是，一个片元并不是真正意义上的像素，而是包括了很多状态的集合，这些状态用于计算每个像素的最终颜色；这些状态包括了（但不限于）它的屏幕坐标、深度信息，以及其它从几何阶段输出的顶点信息，例如法线、纹理坐标等。</p>
+<h1 id="Early-Z-vs-Late-Z"><a href="#Early-Z-vs-Late-Z" class="headerlink" title="Early-Z vs Late-Z"></a>Early-Z vs Late-Z</h1><p>在图形渲染里，Early Z 和 Late Z 指的是深度测试相对于片元着色器的执行时机。<br>它们的主要区别是：被遮挡的片元，是否还需要执行片元着色器。</p>
+<p>深度测试会比较当前片元的深度与深度缓冲中的已有深度，判断它能否通过。具体比较方式由 <code>ZTest</code> 决定，常见的是 <code>LEqual</code>。</p>
+<table>
+<thead>
+<tr>
+<th>对比</th>
+<th>Early Z</th>
+<th>Late Z</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>执行时机</td>
+<td>片元着色器之前</td>
+<td>片元着色器之后</td>
+</tr>
+<tr>
+<td>深度测试失败时</td>
+<td>可以直接跳过片元着色器</td>
+<td>已经执行了片元着色器</td>
+</tr>
+<tr>
+<td>主要价值</td>
+<td>减少被遮挡片元的计算</td>
+<td>根据着色器执行后的结果正确处理深度</td>
+</tr>
+</tbody></table>
+<h2 id="Early-Z：先判断有没有必要着色"><a href="#Early-Z：先判断有没有必要着色" class="headerlink" title="Early Z：先判断有没有必要着色"></a>Early Z：先判断有没有必要着色</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">光栅化生成片元</span><br><span class="line">    ↓</span><br><span class="line">深度测试</span><br><span class="line">    ├─ 失败 → 丢弃，省去着色计算</span><br><span class="line">    └─ 通过 → 执行片元着色器 → 后续输出</span><br></pre></td></tr></table></figure>
+<p>例如，先画一堵不透明墙，再画墙后面的角色。角色被墙挡住的部分可以在 Early Z 阶段被拒绝，省去纹理采样、光照等计算。</p>
+<p>因此，不透明物体通常采用大致从前往后绘制，让前面的物体尽早建立深度，帮助后面的物体减少无效着色。<br>实际引擎也会兼顾材质、批处理等因素。</p>
+<h2 id="Late-Z：先着色，再做最终深度判断"><a href="#Late-Z：先着色，再做最终深度判断" class="headerlink" title="Late Z：先着色，再做最终深度判断"></a>Late Z：先着色，再做最终深度判断</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">光栅化生成片元</span><br><span class="line">    ↓</span><br><span class="line">执行片元着色器</span><br><span class="line">    ↓</span><br><span class="line">深度测试</span><br><span class="line">    ├─ 失败 → 丢弃，着色计算已经发生</span><br><span class="line">    └─ 通过 → 后续输出</span><br></pre></td></tr></table></figure>
+
+<p>某些着色器行为会限制 Early Z 优化，例如：</p>
+<ul>
+<li>输出自定义深度：如 <code>SV_Depth</code>。最终深度可能由着色器决定，通常不能直接用原始深度完成最终测试；特定的保守深度声明可以保留部分优化。</li>
+<li>使用 clip() &#x2F; discard：是否保留片元要等着色器运行后才能确定，尤其会影响提前写深度。不过，这不代表所有 GPU 都会彻底关闭提前深度拒绝。</li>
+<li>存在内存写入等副作用：提前跳过着色器可能改变结果，是否允许取决于 API、声明和硬件。</li>
+</ul>
+<p><strong>透明混合不等于必然使用 Late Z</strong></p>
+<ul>
+<li>普通透明物体通常开启混合、关闭深度写入，并从后往前绘制。它们仍然可能被不透明物体的深度提前拒绝。</li>
+<li>但由于通常不写深度，透明物体之间的多层重叠往往仍需重复着色，产生较高的 Overdraw。</li>
+</ul>
+<p>Early Z &#x2F; Late Z 通常不是在 Unity 中手动选择的选项，而是 GPU 根据 Shader 和渲染状态决定如何执行深度测试。<br>对于普通不透明 Shader，开启正常深度测试、不修改深度、没有 clip&#x2F;discard 和副作用，实际开发中可以预期 GPU 通常会利用 Early Z；是否发生以及收益大小，需要在目标设备上确认。</p>
 <hr>
 <h1 id="Credits"><a href="#Credits" class="headerlink" title="Credits"></a>Credits</h1><p><a target="_blank" rel="noopener" href="https://blog.csdn.net/lel18570471704/article/details/134708949">https://blog.csdn.net/lel18570471704/article/details/134708949</a><br><a target="_blank" rel="noopener" href="https://zhuanlan.zhihu.com/p/667522425">https://zhuanlan.zhihu.com/p/667522425</a><br><a target="_blank" rel="noopener" href="https://zhuanlan.zhihu.com/p/407046161">https://zhuanlan.zhihu.com/p/407046161</a><br>图元vs片元：<a target="_blank" rel="noopener" href="https://blog.csdn.net/DoomGT/article/details/115806364">https://blog.csdn.net/DoomGT/article/details/115806364</a></p>
 <hr>
@@ -372,7 +415,7 @@
 
       <!--noindex-->
       <div class="post-toc-wrap sidebar-panel">
-          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#CPU-GPU%E5%B7%A5%E4%BD%9C%E6%B5%81%E7%A8%8B"><span class="nav-number">1.</span> <span class="nav-text">CPU + GPU工作流程</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#GPU%E6%B8%B2%E6%9F%93%E7%AE%A1%E7%BA%BF"><span class="nav-number">2.</span> <span class="nav-text">GPU渲染管线</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%A1%B6%E7%82%B9%E7%9D%80%E8%89%B2%E5%99%A8-vs-%E7%89%87%E5%85%83%E7%9D%80%E8%89%B2%E5%99%A8"><span class="nav-number">2.1.</span> <span class="nav-text">顶点着色器 vs 片元着色器</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%A1%B6%E7%82%B9%E7%9D%80%E8%89%B2%E5%99%A8-Vertex-Shader"><span class="nav-number">2.2.</span> <span class="nav-text">顶点着色器(Vertex Shader)</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%89%87%E5%85%83%E7%9D%80%E8%89%B2%E5%99%A8"><span class="nav-number">2.3.</span> <span class="nav-text">片元着色器</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E5%9B%BE%E5%85%83-vs-%E7%89%87%E5%85%83"><span class="nav-number">3.</span> <span class="nav-text">图元 vs 片元</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#Credits"><span class="nav-number">4.</span> <span class="nav-text">Credits</span></a></li></ol></div>
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#CPU-GPU%E5%B7%A5%E4%BD%9C%E6%B5%81%E7%A8%8B"><span class="nav-number">1.</span> <span class="nav-text">CPU + GPU工作流程</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#GPU%E6%B8%B2%E6%9F%93%E7%AE%A1%E7%BA%BF"><span class="nav-number">2.</span> <span class="nav-text">GPU渲染管线</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%A1%B6%E7%82%B9%E7%9D%80%E8%89%B2%E5%99%A8-vs-%E7%89%87%E5%85%83%E7%9D%80%E8%89%B2%E5%99%A8"><span class="nav-number">2.1.</span> <span class="nav-text">顶点着色器 vs 片元着色器</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%A1%B6%E7%82%B9%E7%9D%80%E8%89%B2%E5%99%A8-Vertex-Shader"><span class="nav-number">2.2.</span> <span class="nav-text">顶点着色器(Vertex Shader)</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%89%87%E5%85%83%E7%9D%80%E8%89%B2%E5%99%A8"><span class="nav-number">2.3.</span> <span class="nav-text">片元着色器</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E5%9B%BE%E5%85%83-vs-%E7%89%87%E5%85%83"><span class="nav-number">3.</span> <span class="nav-text">图元 vs 片元</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#Early-Z-vs-Late-Z"><span class="nav-number">4.</span> <span class="nav-text">Early-Z vs Late-Z</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#Early-Z%EF%BC%9A%E5%85%88%E5%88%A4%E6%96%AD%E6%9C%89%E6%B2%A1%E6%9C%89%E5%BF%85%E8%A6%81%E7%9D%80%E8%89%B2"><span class="nav-number">4.1.</span> <span class="nav-text">Early Z：先判断有没有必要着色</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#Late-Z%EF%BC%9A%E5%85%88%E7%9D%80%E8%89%B2%EF%BC%8C%E5%86%8D%E5%81%9A%E6%9C%80%E7%BB%88%E6%B7%B1%E5%BA%A6%E5%88%A4%E6%96%AD"><span class="nav-number">4.2.</span> <span class="nav-text">Late Z：先着色，再做最终深度判断</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#Credits"><span class="nav-number">5.</span> <span class="nav-text">Credits</span></a></li></ol></div>
       </div>
       <!--/noindex-->
 

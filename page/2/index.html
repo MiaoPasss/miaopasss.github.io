@@ -1347,7 +1347,7 @@
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-11-03 19:25:57" itemprop="dateModified" datetime="2026-11-03T19:25:57+08:00">2026-11-03</time>
+                <time title="Modified: 2026-12-03 15:56:37" itemprop="dateModified" datetime="2026-12-03T15:56:37+08:00">2026-12-03</time>
               </span>
             <span class="post-meta-item">
               <span class="post-meta-item-icon">
@@ -1370,277 +1370,389 @@
     <div class="post-body" itemprop="articleBody">
 
       
-          <h1 id="CPU-GPU-交互流程"><a href="#CPU-GPU-交互流程" class="headerlink" title="CPU-GPU 交互流程"></a>CPU-GPU 交互流程</h1><p>关注点：CPU 如何告诉 GPU “要画什么”？这决定了代码架构和内存管理方式。</p>
-<h2 id="立刻渲染模式（Immediate-Mode）"><a href="#立刻渲染模式（Immediate-Mode）" class="headerlink" title="立刻渲染模式（Immediate Mode）"></a>立刻渲染模式（Immediate Mode）</h2><p>每一帧都在 Update 或 OnGUI 里写 DrawButton()，简单直观，但如果物体多，CPU 喊口令会累死。</p>
-<h3 id="工作原理"><a href="#工作原理" class="headerlink" title="工作原理"></a>工作原理</h3><ul>
-<li>核心在于“每帧重新绘制”，无需保存图形对象的复杂状态</li>
-<li>它具有简单直接、易于动态更新的优点，但因缺乏对象层级的记录，CPU负载通常较高</li>
-<li>每次调用绘制命令（如 glDrawArrays、DrawPrimitive），GPU 就立即执行渲染，结果直接写入帧缓冲区。</li>
+          <h1 id="渲染管线类型：从对象管理、渲染路径到-GPU-架构"><a href="#渲染管线类型：从对象管理、渲染路径到-GPU-架构" class="headerlink" title="渲染管线类型：从对象管理、渲染路径到 GPU 架构"></a>渲染管线类型：从对象管理、渲染路径到 GPU 架构</h1><table>
+<thead>
+<tr>
+<th>分类维度</th>
+<th>核心问题</th>
+<th>常见分类</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>接口与对象管理方式</td>
+<td>如何描述绘制内容？谁保存和管理可渲染对象？</td>
+<td>Immediate Mode &#x2F; Retained Mode</td>
+</tr>
+<tr>
+<td>渲染路径</td>
+<td>几何、材质信息和光照计算如何安排？</td>
+<td>Forward &#x2F; Deferred Shading</td>
+</tr>
+<tr>
+<td>GPU 渲染架构</td>
+<td>GPU 如何组织图元处理、光栅化和帧缓冲访问？</td>
+<td>IMR &#x2F; TBR</td>
+</tr>
+<tr>
+<td>这里的 <strong>“接口”</strong> 指代码通过哪些函数、对象以及使用规则，告诉图形系统“我要画什么”，即 <strong>绘制内容的描述</strong></td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table>
+<p>这三个维度可以组合。<br>例如，游戏引擎可以使用保留模式管理场景，采用前向渲染计算光照，最终运行在采用瓦片渲染架构的移动 GPU 上。</p>
+<h1 id="渲染流程"><a href="#渲染流程" class="headerlink" title="渲染流程"></a>渲染流程</h1><p>一个场景从游戏对象变成屏幕图像，可以简化为：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">游戏逻辑创建、修改场景对象</span><br><span class="line">        ↓</span><br><span class="line">引擎确定本帧需要绘制的内容</span><br><span class="line">        ↓</span><br><span class="line">组织渲染阶段、材质、光源和绘制命令</span><br><span class="line">        ↓</span><br><span class="line">通过图形 API 提交命令和资源</span><br><span class="line">        ↓</span><br><span class="line">GPU 处理顶点、组装图元、光栅化</span><br><span class="line">        ↓</span><br><span class="line">执行片段着色、深度测试、混合等操作</span><br><span class="line">        ↓</span><br><span class="line">生成渲染结果，最终用于显示</span><br></pre></td></tr></table></figure>
+
+<p>这里需要区分三个单位：</p>
+<ul>
+<li>物体：引擎层面的概念，例如一个角色或一个 GameObject。</li>
+<li>Draw Call：一次绘制命令，可以绘制大量三角形，也可以通过实例化绘制多个实例。</li>
+<li>图元：GPU 处理的几何基本单位，例如三角形、线和点。</li>
 </ul>
-<h3 id="执行流程"><a href="#执行流程" class="headerlink" title="执行流程"></a>执行流程</h3><blockquote>
-<p>绘制物体A → 立即渲染A → 绘制物体B → 立即渲染B → 绘制物体C → 立即渲染C  </p>
+<p>三者没有一一对应关系。<br>一个物体可能因为多个材质、多个 Pass 或阴影绘制而产生多次 Draw Call；多个物体也可能通过批处理或实例化合并绘制。</p>
+<p>实际网格通常由顶点缓冲区 + 索引缓冲区表示，多个三角形可以共用顶点：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 一个顶点的位置：3 个 float</span></span><br><span class="line"><span class="comment">// 除了位置，通常还包含法线、UV 等属性</span></span><br><span class="line"><span class="type">float</span> vertex[<span class="number">3</span>] = &#123;x, y, z&#125;;</span><br><span class="line"><span class="comment">// 4 个顶点的位置</span></span><br><span class="line">vertices = &#123;A, B, C, D&#125;;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 6 个索引，组成 2 个三角形</span></span><br><span class="line">indices = &#123;</span><br><span class="line">    <span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>,   <span class="comment">// 三角形 ABC</span></span><br><span class="line">    <span class="number">0</span>, <span class="number">2</span>, <span class="number">3</span>    <span class="comment">// 三角形 ACD</span></span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p>把这些数据准备到 GPU 可访问的缓冲区后，一次 Draw Call 可以表达：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">DrawIndexed</span>(<span class="number">6</span>); <span class="comment">// 使用当前绑定的数据，读取 6 个索引，画出 2 个三角形</span></span><br></pre></td></tr></table></figure>
+
+<h1 id="接口与对象管理"><a href="#接口与对象管理" class="headerlink" title="接口与对象管理"></a>接口与对象管理</h1><p>这一维度关注的是：</p>
+<blockquote>
+<p>应用如何表达“要画什么”，以及谁保存可渲染对象及其属性。<br>这里的“应用”是相对于所讨论的框架或接口而言的。<br>例如，游戏代码可以是 UI 框架的调用方，引擎渲染系统可以是图形 API 的调用方。讨论时需要明确所在层级。</p>
 </blockquote>
-<h3 id="特点"><a href="#特点" class="headerlink" title="特点"></a>特点</h3><ol>
-<li>无状态管理 - 每次绘制独立，不保存场景信息</li>
-<li>实时响应 - 调用即渲染，适合简单场景</li>
-<li>内存占用小 - 不需要额外的场景数据结构</li>
-</ol>
-<h2 id="保留模式（Retained-Mode）"><a href="#保留模式（Retained-Mode）" class="headerlink" title="保留模式（Retained Mode）"></a>保留模式（Retained Mode）</h2><p>创建一个 GameObject 或 DOM 节点，之后除非它变了，否则你不用管它，内存占用高（要存菜单），但 CPU 负担轻，库会帮你自动优化。</p>
-<h3 id="工作原理-1"><a href="#工作原理-1" class="headerlink" title="工作原理"></a>工作原理</h3><ul>
-<li>与立刻模式相对的渲染模式，其核心逻辑是“由图形库管理场景”</li>
-<li>在这种模式下，应用程序通过构建一个场景模型（如对象树或场景图）来告诉库“要画什么”，然后库会负责具体的绘制细节、状态维护和按需重绘<ul>
-<li>例如在Unity中，场景模型就是对象树，对象树中的每个对象都包含着对象模型（如Mesh）、材质（如Shader）、变换矩阵等信息</li>
-</ul>
-</li>
-</ul>
-<h3 id="执行流程-1"><a href="#执行流程-1" class="headerlink" title="执行流程"></a>执行流程</h3><blockquote>
-<p>构建场景图 → 提交给引擎 → 引擎优化（剔除、排序、批处理）→ 统一渲染  </p>
+<h2 id="Immediate-Mode：调用接口，描述这次需要显示的内容"><a href="#Immediate-Mode：调用接口，描述这次需要显示的内容" class="headerlink" title="Immediate Mode：调用接口，描述这次需要显示的内容"></a>Immediate Mode：调用接口，描述这次需要显示的内容</h2><p>“立即模式”或“即时模式”：每次构建界面时，调用接口表达当前需要的按钮。</p>
+<p>以 Unity 的 IMGUI 为例：</p>
+<figure class="highlight cs"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="keyword">void</span> <span class="title">OnGUI</span>()</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="keyword">if</span> (GUI.Button(<span class="keyword">new</span> Rect(<span class="number">20</span>, <span class="number">20</span>, <span class="number">120</span>, <span class="number">40</span>), <span class="string">&quot;开始游戏&quot;</span>))</span><br><span class="line">    &#123;</span><br><span class="line">        StartGame();</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>从接口使用方式看，代码在 OnGUI() 执行时描述当前按钮，并处理相应交互。<br>每次构建界面时，都执行 <code>GUI.Button(...)</code>，表达这次需要这个按钮：</p>
+<blockquote>
+<p>这次界面中，这个位置需要一个文字为“开始游戏”的按钮，同时告诉我它是否被点击了。<br>下一次构建界面时，需要继续执行这个调用，才能继续表达这个按钮。</p>
 </blockquote>
-<h3 id="特点-1"><a href="#特点-1" class="headerlink" title="特点"></a>特点</h3><ol>
-<li>层次化管理 - 通过场景图管理物体关系</li>
-<li>自动优化 - 视锥剔除、遮挡剔除、状态排序</li>
-<li>延迟执行 - 可以批量处理多个绘制调用，适合大型场景的优化</li>
-</ol>
-<hr>
-<h1 id="渲染路径"><a href="#渲染路径" class="headerlink" title="渲染路径"></a>渲染路径</h1><p>GPU 收到命令后，“具体怎么算光影”？这决定了显卡的计算逻辑和画面表现。</p>
-<h2 id="前向渲染（Forward-Rendering）"><a href="#前向渲染（Forward-Rendering）" class="headerlink" title="前向渲染（Forward Rendering）"></a>前向渲染（Forward Rendering）</h2><p>Unity URP 默认使用的是前向渲染<br>拿一个零件（物体），直接打磨、上色、抛光（算所有光照），彻底做完再拿下一个零件。<br>但如果零件受 10 盏灯照，每个零件都要算 10 遍，灯多了会慢。</p>
-<h3 id="工作原理-2"><a href="#工作原理-2" class="headerlink" title="工作原理"></a>工作原理</h3><ul>
-<li>图形学中最传统、最基础的渲染路径。</li>
-<li>它的核心逻辑是“遍历物体，直接着色”：针对场景中的每一个几何物体，依次进行顶点变换、光栅化，并直接在像素着色器中计算所有相关的光照效果，最后输出到屏幕缓冲区。</li>
+<p>这不意味着：</p>
+<ul>
+<li>每次调用都创建一个新的底层按钮对象；</li>
+<li>框架完全不保存状态；</li>
+<li>每次调用都对应一个 Draw Call；</li>
+<li>GPU 必须在函数返回前完成绘制。<br>框架仍然可以保存交互状态、复用内存、合并绘制和缓存数据。</li>
 </ul>
-<h3 id="单-Pass-方式"><a href="#单-Pass-方式" class="headerlink" title="单 Pass 方式"></a>单 Pass 方式</h3><ul>
-<li>一次绘制计算所有光照</li>
-<li>光源数量有限（通常 4-8 个）</li>
-<li>性能随光源线性下降</li>
+<p>不过，“直接调用绘制接口”不等于“直接让 GPU 当场绘制”，并直接写入帧缓冲区。实际过程通常包含命令记录、缓冲、提交和排队：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">调用绘制接口</span><br><span class="line">      ↓</span><br><span class="line">框架、运行时或驱动组织命令</span><br><span class="line">      ↓</span><br><span class="line">命令提交到 GPU 队列</span><br><span class="line">      ↓</span><br><span class="line">GPU 在满足执行条件后处理</span><br></pre></td></tr></table></figure>
+<p>CPU 与 GPU 通常异步工作。CPU 发出绘制请求时，GPU 可能还在处理之前的命令。</p>
+<p>因此，接口层面的 Immediate Mode 不能用来推断 GPU 的执行时间和内部架构。</p>
+<h2 id="Retained-Mode：先创建按钮，然后框架持续管理它"><a href="#Retained-Mode：先创建按钮，然后框架持续管理它" class="headerlink" title="Retained Mode：先创建按钮，然后框架持续管理它"></a>Retained Mode：先创建按钮，然后框架持续管理它</h2><p>保留模式”：调用方创建对象并设置属性，框架保存这些对象，之后根据对象状态组织绘制。</p>
+<p>例如，在 Unity 中创建一个带有 MeshRenderer 的 GameObject：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">创建 GameObject</span><br><span class="line">      ↓</span><br><span class="line">设置 Mesh、材质和 Transform</span><br><span class="line">      ↓</span><br><span class="line">引擎保存对象及组件</span><br><span class="line">      ↓</span><br><span class="line">每次渲染时，引擎决定是否以及如何绘制</span><br></pre></td></tr></table></figure>
+<p>UGUI、UI Toolkit、浏览器 DOM 等，也可以用来说明保留式对象管理。</p>
+<p>但保留对象不等于只在变化时绘制；一个静止的 GameObject 即使没有修改属性，通常仍然需要每帧绘制。<br>原因包括：</p>
+<ul>
+<li>相机可能移动；</li>
+<li>光照和阴影可能变化；</li>
+<li>其他物体可能遮挡它；</li>
+<li>当前帧的渲染目标需要重新生成。</li>
 </ul>
-<h3 id="多-Pass-方式"><a href="#多-Pass-方式" class="headerlink" title="多 Pass 方式"></a>多 Pass 方式</h3><blockquote>
-<p>Pass 1: 渲染物体 + 主光源<br>Pass 2: 添加光源1贡献（混合）<br>Pass 3: 添加光源2贡献（混合）<br>…  </p>
-</blockquote>
-<h3 id="特点-2"><a href="#特点-2" class="headerlink" title="特点"></a>特点</h3><ol>
-<li>直接计算 - 几何和光照同时处理，适合光源较少的场景</li>
-<li>透明物体友好 - 天然支持透明度排序</li>
-<li>MSAA 原生支持 - 多重采样抗锯齿直接可用</li>
-</ol>
-<h2 id="延迟渲染（Deferred-Rendering-Deferred-Shading）"><a href="#延迟渲染（Deferred-Rendering-Deferred-Shading）" class="headerlink" title="延迟渲染（Deferred Rendering &#x2F; Deferred Shading）"></a>延迟渲染（Deferred Rendering &#x2F; Deferred Shading）</h2><p>Unity HDRP 默认使用延迟渲染<br>第一批人先给零件分类（记录位置、颜色到 G-Buffer）。第二批人最后统一刷漆（对着 G-Buffer 统一算光照）。<br>不怕灯多，适合 PC 大作；但费内存（G-Buffer 很大），且处理不了半透明物体。</p>
-<h3 id="工作原理-3"><a href="#工作原理-3" class="headerlink" title="工作原理"></a>工作原理</h3><p>它的核心理念是“先记录信息，最后统一算光照”，流程分为以下两个阶段：</p>
+<p>对比前面OnGUI()的绘制方式</p>
+<figure class="highlight cs"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// Retained：创建并保留按钮，后续修改它</span></span><br><span class="line">Button button = CreateButton(<span class="string">&quot;开始游戏&quot;</span>);</span><br><span class="line"></span><br><span class="line"><span class="comment">// 之后需要修改时</span></span><br><span class="line">button.text = <span class="string">&quot;继续游戏&quot;</span>;</span><br></pre></td></tr></table></figure>
+<p>框架记住了这个按钮。后续刷新界面时，会根据保存的对象和属性决定如何绘制，你不必每次重新调用“显示这个按钮”。</p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>Immediate Mode</th>
+<th>Retained Mode</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>绘制内容如何表达</td>
+<td>调用方在每次构建或绘制时提供描述</td>
+<td>调用方创建并修改持久对象</td>
+</tr>
+<tr>
+<td>对象管理</td>
+<td>不要求调用方维护框架对象树</td>
+<td>框架保存对象及其属性</td>
+</tr>
+<tr>
+<td>常见场景</td>
+<td>调试界面、编辑器工具、临时绘制</td>
+<td>游戏场景、常规 UI、文档界面</td>
+</tr>
+<tr>
+<td>是否可以缓存、批处理</td>
+<td>可以</td>
+<td>可以</td>
+</tr>
+<tr>
+<td>是否必须每帧绘制</td>
+<td>取决于系统</td>
+<td>取决于系统</td>
+</tr>
+<tr>
+<td>CPU 和内存成本</td>
+<td>取决于实现与使用方式</td>
+<td>取决于实现与使用方式</td>
+</tr>
+</tbody></table>
+<h1 id="渲染路径"><a href="#渲染路径" class="headerlink" title="渲染路径"></a>渲染路径</h1><p>这一维度关注：几何和材质信息如何产生，光照在什么阶段计算。<br>它与引擎是否保存场景树无关。</p>
+<h2 id="前向渲染：绘制表面时计算光照"><a href="#前向渲染：绘制表面时计算光照" class="headerlink" title="前向渲染：绘制表面时计算光照"></a>前向渲染：绘制表面时计算光照</h2><p>Forward Renderring 基本思路是：绘制几何表面时，直接计算该表面的材质与相关光照，输出颜色。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">顶点处理</span><br><span class="line">    ↓</span><br><span class="line">光栅化，生成片段</span><br><span class="line">    ↓</span><br><span class="line">片段着色器读取材质和相关光源</span><br><span class="line">    ↓</span><br><span class="line">计算表面颜色</span><br><span class="line">    ↓</span><br><span class="line">经过深度、混合等操作，输出到渲染目标</span><br></pre></td></tr></table></figure>
+<p>以一个受三盏灯影响的物体为例，其片段着色器可以在一次绘制中累加三盏灯的贡献。<br>受多盏灯影响，不意味着必须绘制多遍。</p>
+<p>前向渲染既可以采用单 Pass 方式处理多个光源，也可以采用多 Pass 方式逐步叠加光照，具体取决于管线实现</p>
+<p>前向渲染的光照成本通常与以下因素有关：</p>
+<ul>
+<li>实际执行着色的片段数量；</li>
+<li>每个片段需要处理的光源数量；</li>
+<li>材质和阴影计算的复杂度；</li>
+<li>遮挡、透明叠加等造成的重复着色。</li>
+</ul>
+<p>Forward+、Clustered Forward 等方法会通过屏幕分块或空间分簇，为不同区域筛选光源，减少无关光源计算<br>注意这里的“屏幕分块”是光源筛选策略，不能直接等同于 GPU 的 TBR 架构</p>
+<p>前向渲染的特点：</p>
+<ul>
+<li>容易与常规透明混合结合。</li>
+<li>通常比较容易支持 MSAA。</li>
+<li>不需要为常规光照准备一整套 G-buffer。</li>
+<li>光源密集、重复着色较多时，成本可能上升。<br>前向渲染也可以包含深度预通道、阴影、后处理等多个阶段，并不是“整个场景只渲染一次”。</li>
+</ul>
+<h2 id="延迟渲染：先记录表面信息，再计算光照"><a href="#延迟渲染：先记录表面信息，再计算光照" class="headerlink" title="延迟渲染：先记录表面信息，再计算光照"></a>延迟渲染：先记录表面信息，再计算光照</h2><p>Deferred Shading 常译为“延迟着色”，也经常被泛称为“延迟渲染”。</p>
+<p>其基本流程分为两个阶段：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">几何阶段</span><br><span class="line">绘制不透明表面</span><br><span class="line">      ↓</span><br><span class="line">写入 G-buffer 和深度</span><br><span class="line">      ↓</span><br><span class="line">光照阶段</span><br><span class="line">读取表面信息，计算相关光源</span><br><span class="line">      ↓</span><br><span class="line">输出光照后的颜色</span><br></pre></td></tr></table></figure>
+
+<p>G-buffer 保存的是后续着色需要的表面信息，例如：</p>
+<ul>
+<li>基础颜色；</li>
+<li>法线；</li>
+<li>粗糙度或平滑度；</li>
+<li>金属度或其他材质参数；</li>
+<li>材质标记。</li>
+</ul>
+<p>G-buffer 没有统一固定的通道布局。不同引擎、渲染管线和配置会采用不同的编码方式。<br>世界坐标也不一定单独保存，常见做法是利用深度和相机矩阵重建位置。</p>
+<h3 id="延迟着色适合较多光源"><a href="#延迟着色适合较多光源" class="headerlink" title="延迟着色适合较多光源"></a>延迟着色适合较多光源</h3><p>几何阶段通过深度测试，通常只为每个像素或样本保留最终可见表面的属性。<br>后续光照阶段利用这些信息计算光照，避免对许多被遮挡表面反复执行完整的光照计算。</p>
+<p>但不能把它理解为“光源再多也不影响性能”。它仍然受到以下因素影响：</p>
+<ul>
+<li>光源数量及屏幕覆盖范围；</li>
+<li>光源剔除方式；</li>
+<li>阴影成本；</li>
+<li>G-buffer 的读写量；</li>
+<li>材质与光照模型的复杂度。<br>它把几何信息生成与光照计算分开，为处理大量局部光源提供了便利。</li>
+</ul>
+<h3 id="延迟着色通常需要另行处理透明物体"><a href="#延迟着色通常需要另行处理透明物体" class="headerlink" title="延迟着色通常需要另行处理透明物体"></a>延迟着色通常需要另行处理透明物体</h3><p>常规 G-buffer 通常为一个像素或样本保存一层表面属性，而透明表面的最终颜色可能需要多层表面共同参与。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">相机 → 玻璃 → 另一块玻璃 → 墙</span><br></pre></td></tr></table></figure>
+<p>如果只记录最前面玻璃的属性，就不足以恢复后面几层的材质和光照结果。<br>而且，法线、粗糙度等属性通常不能像最终颜色一样直接进行 Alpha 混合，再得到正确的着色结果。</p>
+<p>因此，常见方案是：</p>
 <ol>
-<li>几何处理阶段 (Geometry Pass)：将场景中的每个物体进行顶点变换、光栅化，并记录所有相关的几何信息（如位置、法线、漫反射颜色、粗糙度等），将物体的几何属性存储在一组被称为 G-Buffer (Geometry Buffer) 的高带宽纹理中</li>
-<li>光照处理阶段 (Lighting Pass)：将G-Buffer里的记录的光照信息进行计算，针对屏幕上的每个像素统一计算最终的光照效果并输出到屏幕缓冲区。</li>
+<li>使用延迟着色处理不透明物体。</li>
+<li>得到不透明场景的颜色。</li>
+<li>使用前向渲染绘制透明物体，并与已有颜色混合。<br>这里的限制来自常规单层 G-buffer 的表示方式，不能概括成“延迟渲染在硬件上无法处理透明”。</li>
 </ol>
-<h3 id="几何-Pass"><a href="#几何-Pass" class="headerlink" title="几何 Pass"></a>几何 Pass</h3><blockquote>
-<p>对于每个物体：<br>只写入几何信息到 G-Buffer<br>不计算任何光照  </p>
-</blockquote>
-<h3 id="光照-Pass"><a href="#光照-Pass" class="headerlink" title="光照 Pass"></a>光照 Pass</h3><blockquote>
-<p>对于每个像素：<br>从 G-Buffer 读取几何信息<br>计算所有光照贡献<br>输出最终颜色  </p>
-</blockquote>
-<h3 id="G-Buffer-结构"><a href="#G-Buffer-结构" class="headerlink" title="G-Buffer 结构"></a>G-Buffer 结构</h3><blockquote>
-<p>RT0: RGB &#x3D; Albedo颜色       A &#x3D; Metallic<br>RT1: RGB &#x3D; 法线             A &#x3D; Roughness<br>RT2: RGB &#x3D; 自发光           A &#x3D; AO<br>RT3: RGB &#x3D; 世界坐标&#x2F;深度  </p>
-</blockquote>
-<p>每个渲染目标（RT）有 4 个通道：R、G、B、A</p>
-<p>RT0: 基础材质属性</p>
-<blockquote>
-<p>┌─────────────────────────────────────────────┐<br>│  R        G        B        A               │<br>│  Albedo.r  Albedo.g  Albedo.b  Metallic     │<br>└─────────────────────────────────────────────┘  </p>
-<p>RGB (Albedo): 物体的基础颜色（漫反射颜色）  </p>
+<p>多层存储、顺序无关透明等技术可以处理更复杂的情况，但会引入额外成本。</p>
+<h2 id="Forward-Deferred-Shading"><a href="#Forward-Deferred-Shading" class="headerlink" title="Forward &#x2F; Deferred Shading"></a>Forward &#x2F; Deferred Shading</h2><table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>Forward</th>
+<th>Deferred Shading</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>光照计算时机</td>
+<td>绘制表面时计算</td>
+<td>记录表面属性后计算</td>
+</tr>
+<tr>
+<td>主要中间数据</td>
+<td>按具体管线需要配置</td>
+<td>G-buffer、深度等</td>
+</tr>
+<tr>
+<td>大量局部光源</td>
+<td>可通过 Forward+ 等方式优化</td>
+<td>便于将表面信息与光照处理分离</td>
+</tr>
+<tr>
+<td>常规透明物体</td>
+<td>容易结合透明混合</td>
+<td>通常另走前向路径</td>
+</tr>
+<tr>
+<td>MSAA</td>
+<td>通常比较直接</td>
+<td>可以实现，但数据量和处理更复杂</td>
+</tr>
+<tr>
+<td>主要成本</td>
+<td>着色量、相关光源、重复着色等</td>
+<td>G-buffer 带宽、存储和光照计算等</td>
+</tr>
+</tbody></table>
+<h1 id="GPU-渲染架构"><a href="#GPU-渲染架构" class="headerlink" title="GPU 渲染架构"></a>GPU 渲染架构</h1><p>这一维度关注：GPU 如何组织图元处理、光栅化，以及颜色和深度数据的访问。<br>这里的 IMR 是 Immediate Mode Rendering。它与前面接口层面的 Immediate Mode 名称相近，但讨论层级不同，不能直接套用彼此的定义。</p>
+<h2 id="IMR：持续推进图元处理"><a href="#IMR：持续推进图元处理" class="headerlink" title="IMR：持续推进图元处理"></a>IMR：持续推进图元处理</h2><p>传统 IMR 的基本思路是：图元进入流水线后，持续推进光栅化和后续处理，而不要求先将一个渲染阶段中的全部相关几何按屏幕瓦片分箱。<br>可以简化理解为：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">图元流</span><br><span class="line">  ↓</span><br><span class="line">顶点及图元处理</span><br><span class="line">  ↓</span><br><span class="line">光栅化</span><br><span class="line">  ↓</span><br><span class="line">片段处理、深度及颜色操作</span><br></pre></td></tr></table></figure>
+<p>这是逻辑模型，并不意味着 GPU 必须“画完一个三角形，再开始下一个”。<br>现代 GPU 内部有大量并行、缓存和调度。它需要满足图形 API 规定的结果与顺序约束，但实际执行不必是简单串行过程。</p>
+<p>例如，一个网格包含 1,000 个三角形：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">CPU 发出一次 Draw Call</span><br><span class="line">          ↓</span><br><span class="line">GPU 读取顶点和索引</span><br><span class="line">          ↓</span><br><span class="line">组装、处理 1,000 个三角形</span><br></pre></td></tr></table></figure>
+
+<p>因此：</p>
 <ul>
-<li>例如：红色物体 → (1.0, 0.0, 0.0)  </li>
-<li>从纹理采样得到</li>
+<li>Draw Call 是绘制命令单位；</li>
+<li>三角形是常见图元单位；</li>
+<li>IMR 描述的是 GPU 内部的处理组织方式。<br>它也不意味着每处理一个片段，就立即把结果写入外部显存。颜色、深度缓存和压缩机制会影响实际内存访问。</li>
 </ul>
-<p>A (Metallic): 金属度 (0.0 ~ 1.0)  </p>
-<ul>
-<li>0.0 &#x3D; 非金属（电介质）：塑料、木材、布料  </li>
-<li>1.0 &#x3D; 金属：金、银、铜  </li>
-<li>影响高光和反射计算方式</li>
-</ul>
-</blockquote>
-<p>RT1: 表面细节属性</p>
-<blockquote>
-<p>┌─────────────────────────────────────────────┐<br>│  R        G        B        A               │<br>│  Normal.r  Normal.g  Normal.b  Roughness    │<br>└─────────────────────────────────────────────┘  </p>
-<p>RGB (Normal): 世界空间法线向量  </p>
-<ul>
-<li>表示表面朝向  </li>
-<li>单位向量，范围 [-1, 1] 映射到 [0, 1]  </li>
-<li>例如：(0, 1, 0) &#x3D; 表面朝上  </li>
-<li>用于光照计算（漫反射、高光）</li>
-</ul>
-<p>A (Roughness): 粗糙度 (0.0 ~ 1.0)  </p>
-<ul>
-<li>0.0 &#x3D; 光滑表面：镜子、水面（清晰反射）  </li>
-<li>1.0 &#x3D; 粗糙表面：混凝土、沙石（模糊高光）  </li>
-<li>控制高光的锐利程度</li>
-</ul>
-</blockquote>
-<p>RT2: 发光与环境光遮蔽</p>
-<blockquote>
-<p>┌─────────────────────────────────────────────┐<br>│  R        G        B        A               │<br>│  Emissive.r Emissive.g Emissive.b AO        │<br>└─────────────────────────────────────────────┘  </p>
-<p>RGB (Emissive): 自发光颜色  </p>
-<ul>
-<li>物体自身发出的光  </li>
-<li>例如：霓虹灯、LED、发光材质  </li>
-<li>不受光照影响，直接叠加到最终颜色</li>
-</ul>
-<p>A (AO - Ambient Occlusion): 环境光遮蔽 (0.0 ~ 1.0)  </p>
-<ul>
-<li>0.0 &#x3D; 完全遮蔽（角落、缝隙）  </li>
-<li>1.0 &#x3D; 无遮蔽（暴露表面）  </li>
-<li>模拟缝隙中的阴影，增加真实感</li>
-</ul>
-</blockquote>
-<p>RT3: 深度&#x2F;位置信息</p>
-<blockquote>
-<p>┌─────────────────────────────────────────────┐<br>│  R        G        B        A               │<br>│  Position.r Position.g Position.b Depth     │<br>│         或仅使用 Depth 作为单通道              │<br>└─────────────────────────────────────────────┘  </p>
-<p>RGB (World Position): 世界坐标  </p>
-<ul>
-<li>像素在世界空间中的 XYZ 位置  </li>
-<li>或者从深度值重建位置（节省显存）</li>
-</ul>
-<p>A (Depth): 深度值  </p>
-<ul>
-<li>像素到相机的距离  </li>
-<li>用于重建世界坐标  </li>
-<li>用于后处理效果（雾、景深）</li>
-</ul>
-</blockquote>
-<h3 id="特点-3"><a href="#特点-3" class="headerlink" title="特点"></a>特点</h3><ol>
-<li>解耦几何与光照 - 几何阶段只处理位置、法线等</li>
-<li>光照与物体数无关 - 光照计算只针对可见像素</li>
-<li>需要大量显存 - G-Buffer 占用显著</li>
-</ol>
-<h3 id="延迟渲染为什么处理不了半透明物体"><a href="#延迟渲染为什么处理不了半透明物体" class="headerlink" title="延迟渲染为什么处理不了半透明物体"></a>延迟渲染为什么处理不了半透明物体</h3><ol>
-<li><p>G-Buffer 只能存储“最前面”的信息<br>延迟渲染的第一步是把物体的几何信息（颜色、法线、深度等）存入 G-Buffer。<br>硬件限制：对于屏幕上的每一个像素，G-Buffer 通常只能存储一个物体的属性。<br>信息丢失：当你画一个半透明物体（如玻璃）时，G-Buffer 会记录玻璃的信息。但半透明物体的本质是让你看到它后面的东西。延迟渲染无法在一个像素位置同时存下“玻璃”和“玻璃后的墙”这两层信息。</p>
-</li>
-<li><p>混合（Blending）需要“即时颜色”<br>在前向渲染中，当你画半透明物体时，背景已经画好了。你可以直接把玻璃的颜色和背景颜色按比例混合（Alpha Blending）。<br>在延迟渲染中，第一步根本不计算颜色，只存原始数据。到了第二步统一算光照时，由于 G-Buffer 里只有最前面的玻璃数据，后台已经没有“被挡住的物体”的数据了，因此无法进行物理上正确的混合计算。</p>
-</li>
-<li><p>排序难题<br>半透明物体必须遵循从后往前的顺序绘制，才能得到正确的视觉叠加效果。<br>延迟渲染的初衷是“不关心顺序”，它通过深度测试只保留最前面的像素来优化性能。这与半透明物体需要的“多层有序叠加”逻辑完全冲突。</p>
-</li>
-</ol>
-<p><strong>行业通用的解决方案：混合模式 (Hybrid Rendering)</strong><br>为了解决这个问题，现代引擎（如 Unity 和 Unreal）通常采用混合方案：</p>
+<h3 id="帧缓冲访问问题"><a href="#帧缓冲访问问题" class="headerlink" title="帧缓冲访问问题"></a>帧缓冲访问问题</h3><p>相邻输入的三角形，不一定覆盖相邻的屏幕区域。<br>如果几何覆盖位置分散，颜色和深度访问也可能在屏幕不同区域之间跳转，降低缓存局部性，增加外部内存带宽。<br>重叠绘制还可能产生重复的深度测试、着色和颜色操作。</p>
+<p>不过，现代 IMR GPU 会通过缓存、压缩、Early-Z、Hi-Z 等方式缓解这些成本</p>
+<h2 id="TBR：先分箱，再按瓦片处理"><a href="#TBR：先分箱，再按瓦片处理" class="headerlink" title="TBR：先分箱，再按瓦片处理"></a>TBR：先分箱，再按瓦片处理</h2><p>Tile-Based Rendering，通常译为“基于瓦片的渲染”。它把渲染区域划分成较小的屏幕区域，即 Tile：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">┌────┬────┬────┬────┐</span><br><span class="line">│ T0 │ T1 │ T2 │ T3 │</span><br><span class="line">├────┼────┼────┼────┤</span><br><span class="line">│ T4 │ T5 │ T6 │ T7 │</span><br><span class="line">└────┴────┴────┴────┘</span><br></pre></td></tr></table></figure>
+
+<p>基本过程包含两个部分</p>
 <ol>
-<li>先用延迟渲染：画完场景中所有的不透明物体。</li>
-<li>再用前向渲染：在已经算好光照的底图上，再用前向渲染的方式按照从后往前的顺序，把半透明物体“贴”上去。</li>
-</ol>
-<hr>
-<h1 id="帧缓冲内存与瓦片渲染-Tile-Based-Rendering"><a href="#帧缓冲内存与瓦片渲染-Tile-Based-Rendering" class="headerlink" title="帧缓冲内存与瓦片渲染(Tile-Based Rendering)"></a>帧缓冲内存与瓦片渲染(Tile-Based Rendering)</h1><p>TBR 是一种 GPU 渲染架构 &#x2F; 帧缓冲处理方式，通过把屏幕划分为小瓦片来组织光栅化和帧缓冲访问。</p>
-<ul>
-<li>TBR 关注的是：GPU 如何在底层处理像素、深度、缓存和内存带宽。</li>
-<li>Retained mode 关注的是：应用如何描述场景，谁负责保存和管理可渲染对象。</li>
-<li>TBR 可以支持 retained mode 的渲染引擎，也可以支持 immediate mode 的渲染流。</li>
-</ul>
-<h2 id="IMR：Immediate-Mode-Rendering"><a href="#IMR：Immediate-Mode-Rendering" class="headerlink" title="IMR：Immediate Mode Rendering"></a>IMR：Immediate Mode Rendering</h2><ul>
-<li>定义：每次 API 提交一个三角形，就马上开始光栅化并写入颜色&#x2F;深度缓冲。</li>
-<li>特点：渲染顺序与三角形提交顺序一致。</li>
-<li>问题：<ul>
-<li>读写帧缓冲和深度缓冲时，内存访问非常分散、不可预测。</li>
-<li>重叠像素（overdraw）会被重复计算、重复写回。</li>
-<li>即使有缓存，缓存命中率也会因为几何提交顺序和屏幕空间不一致而低。</li>
-</ul>
+<li><p>几何处理与分箱：<br>GPU 处理几何，确定三角形可能覆盖哪些瓦片，为各瓦片建立相关几何的引用或列表。<br>一个三角形如果跨越多个瓦片，就会影响多个瓦片。</p>
 </li>
-</ul>
-<h2 id="内存带宽消耗问题"><a href="#内存带宽消耗问题" class="headerlink" title="内存带宽消耗问题"></a>内存带宽消耗问题</h2><ul>
-<li>传统 IMR 中，三角形按提交顺序处理，导致帧缓冲访问顺序混乱。</li>
-<li>如果缓存行是线性排列，渲染过程会频繁加载&#x2F;写回不同位置的数据，导致大量内存带宽浪费。</li>
-<li>帧缓冲是按屏幕坐标组织的二维像素网格。未压缩情况下，内存里通常按行优先存储：<ul>
-<li>一行像素连续</li>
-<li>不同行之间的像素不连续 -&gt; 屏幕上的垂直相邻像素在内存中不连续</li>
-<li>如果缓存行也是“线性排列”，它就只覆盖一段连续内存，而不是一个二维小块。</li>
-</ul>
-</li>
-</ul>
-<h2 id="Tiled-Memory（瓦片化内存）"><a href="#Tiled-Memory（瓦片化内存）" class="headerlink" title="Tiled Memory（瓦片化内存）"></a>Tiled Memory（瓦片化内存）</h2><ul>
-<li>核心思想：把帧缓冲按“瓦片”切成多个小二维区域。</li>
-<li>缓存行不再是线性像素序列，而是覆盖一个小矩形区域。</li>
-<li>好处：<ul>
-<li>空间局部性更好：同一瓦片内的像素更可能连续访问。</li>
-<li>缓存命中率增加。</li>
-<li>可在片上缓存内完成更多渲染操作，减少外部内存访问。</li>
-</ul>
-</li>
-</ul>
-<p>这一步是 TBR 的基础：把大帧缓冲拆成可控的小块，减少外存读写。</p>
-<h2 id="Rasterizing-within-tiles（瓦片内光栅化）"><a href="#Rasterizing-within-tiles（瓦片内光栅化）" class="headerlink" title="Rasterizing within tiles（瓦片内光栅化）"></a>Rasterizing within tiles（瓦片内光栅化）</h2><ul>
-<li>进一步优化：不再按照三角形整体顺序光栅化，而是先完成一个瓦片内三角形所有像素，再处理下一个瓦片。</li>
-<li>一个大三角形跨多个瓦片时，会被分成多段，每段在对应瓦片处理。这样可以避免大三角形跨多瓦片时频繁换入换出缓存。</li>
-<li>同一个三角形的几何信息被重用多次，但每次只处理与当前瓦片相交的部分。<br>这就是“先处理瓦片，再处理三角形”的思路。</li>
-</ul>
-<h2 id="Binning（几何分箱）"><a href="#Binning（几何分箱）" class="headerlink" title="Binning（几何分箱）"></a>Binning（几何分箱）</h2><ul>
-<li>在 TBR 中，提交几何体时并不马上光栅化。</li>
-<li>先进行“分箱”：将三角形归类到它可能覆盖的瓦片中。</li>
-<li>这一过程需要顶点处理来确定三角形屏幕位置，但不涉及片段着色。这样后续光栅化阶段只需按瓦片读取对应几何列表。<br>Binning 是把“几何”和“像素”分离，先用几何决定哪些瓦片受影响，再按瓦片单独渲染。</li>
-</ul>
-<h2 id="Tile-based-rasterization（基于瓦片的光栅化）"><a href="#Tile-based-rasterization（基于瓦片的光栅化）" class="headerlink" title="Tile-based rasterization（基于瓦片的光栅化）"></a>Tile-based rasterization（基于瓦片的光栅化）</h2><ul>
-<li>处理方式：逐瓦片渲染，每个瓦片在片上缓存中独立完成。</li>
-<li>帧缓冲和深度缓冲只在瓦片处理完后写回一次。</li>
-<li>优势：<ul>
-<li>外部内存访问减少到“每个瓦片一次写回”。</li>
-<li>深度缓存可直接在片上使用，甚至不必写回主存。</li>
-<li>清除操作也可在瓦片内完成。<br>这正是移动 GPU 的核心高效方案：把对外内存的数据流降到最低。</li>
-</ul>
-</li>
-</ul>
-<h2 id="深度缓冲（Z-buffer）"><a href="#深度缓冲（Z-buffer）" class="headerlink" title="深度缓冲（Z-buffer）"></a>深度缓冲（Z-buffer）</h2><ul>
-<li>每个像素位置有一个深度值</li>
-<li>这个深度值表示该像素处距相机最近的物体的深度</li>
-<li>光栅化三角形时，逐像素进行深度测试：<ul>
-<li>读取该像素在深度缓冲中的当前深度值</li>
-<li>与新三角形在该像素的深度比较，如果新三角形更近，更新该像素的深度值和颜色</li>
-</ul>
-</li>
-<li>一个像素可能被多个三角形覆盖（overdraw），但深度缓冲只保留最近的那个三角形的深度值。</li>
-</ul>
-<h2 id="MultiSampling-AA（多重采样反锯齿）"><a href="#MultiSampling-AA（多重采样反锯齿）" class="headerlink" title="MultiSampling AA（多重采样反锯齿）"></a>MultiSampling AA（多重采样反锯齿）</h2><ul>
-<li>在瓦片渲染中，多重采样可以在片上缓存里完成采样和 resolve。</li>
-<li>传统 IMR：多采样需要读写高分辨率帧缓冲（每个像素多个样本），带宽消耗巨大</li>
-<li>多采样在瓦片缓存内完成（片上内存），只在最后 resolve（合并样本）时写回外部内存。外部内存只存储最终低分辨率结果，带宽大幅降低。</li>
-<li>瓦片缓存（片上内存）允许在本地处理高频读写操作，只在瓦片完成时与外部内存交互一次，从而把昂贵的带宽开销控制在可控范围内</li>
-</ul>
-<h2 id="Deferred-shading-与-TBR"><a href="#Deferred-shading-与-TBR" class="headerlink" title="Deferred shading 与 TBR"></a>Deferred shading 与 TBR</h2><ul>
-<li>传统延迟渲染需要先写入多个 G-buffer，再重新读取进行光照，带宽消耗大。</li>
-<li>如果在瓦片内完成延迟渲染，则：<ul>
-<li>G-buffer 数据可保留在片上缓存，光照计算直接在瓦片缓存上进行</li>
-<li>最终只写出渲染结果，减少外部内存读写</li>
-<li>带宽成本与普通渲染相当<br>这说明“TBDR”（Tile-Based Deferred Rendering）特别适合移动端延迟渲染场景。</li>
-</ul>
-</li>
-</ul>
-<h2 id="G-buffer-和-瓦片缓存"><a href="#G-buffer-和-瓦片缓存" class="headerlink" title="G-buffer 和 瓦片缓存"></a>G-buffer 和 瓦片缓存</h2><ol>
-<li>光照数据（光源参数，如位置、颜色、强度）是 CPU 在应用阶段通过 uniform 变量或缓冲区传给 GPU 的</li>
-<li>GPU 渲染几何到 G-buffer<ul>
-<li>顶点着色器负责把模型空间变换到屏幕空间（通过 MVP 矩阵）</li>
-<li>片段着色器计算每个像素的几何信息（如位置、法线、颜色），并写入 G-buffer</li>
-</ul>
+<li><p>瓦片处理：<br>GPU 针对某个瓦片处理相关图元，在片上存储中进行颜色、深度等操作，完成后按需要保存结果。</p>
 </li>
 </ol>
-<p>延迟渲染流程：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">一批绘制命令</span><br><span class="line">      ↓</span><br><span class="line">几何处理与分箱</span><br><span class="line">      ↓</span><br><span class="line">为各瓦片建立相关图元列表</span><br><span class="line">      ↓</span><br><span class="line">处理瓦片 A</span><br><span class="line">      ↓</span><br><span class="line">处理瓦片 B</span><br><span class="line">      ↓</span><br><span class="line">……</span><br></pre></td></tr></table></figure>
+<p>这是概念上的流程，实际硬件可以并行处理多个瓦片，也不一定等待整帧全部几何提交完才开始后续工作。</p>
+<h3 id="降低带宽"><a href="#降低带宽" class="headerlink" title="降低带宽"></a>降低带宽</h3><p>假设同一屏幕位置被多个三角形覆盖。<br>如果相关颜色和深度数据可以一直留在片上，那么多次读取、比较和更新就不必都访问外部内存。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">加载或初始化瓦片数据</span><br><span class="line">        ↓</span><br><span class="line">在片上完成多次深度、颜色操作</span><br><span class="line">        ↓</span><br><span class="line">按需保存最终结果</span><br></pre></td></tr></table></figure>
+<p>关键收益是：将大量中间读写留在片上，减少昂贵的外部内存访问。</p>
+<p>这里的 <strong>“外部内存访问”，指 GPU 读取或写入芯片外部的内存</strong></p>
+<table>
+<thead>
+<tr>
+<th>存储位置</th>
+<th>常见内容</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>GPU 片上存储</strong>：位于 GPU 芯片内部</td>
+<td>寄存器、各级缓存、用于瓦片处理的存储等</td>
+<td>容量较小，访问通常更快、能耗更低</td>
+</tr>
+<tr>
+<td><strong>GPU 片外内存</strong>：位于 GPU 芯片外部</td>
+<td>纹理、顶点数据、渲染目标、深度缓冲等</td>
+<td>容量较大，访问延迟和传输能耗通常更高</td>
+</tr>
+</tbody></table>
+<p>具体硬件有两种常见情况：</p>
 <ul>
-<li>几何阶段：光栅化 + 片段着色 → 写入 G-buffer（存储几何信息，如位置、法线）。</li>
-<li>光照阶段：使用 G-buffer 数据进行光照计算 → 输出最终颜色。</li>
+<li>独立显卡：GPU 芯片旁边通常有 GDDR 显存芯片。它们都在显卡上，但显存位于 GPU 芯片之外，因此属于这里的外部内存。</li>
+<li>手机、集成 GPU、Apple Silicon 等：GPU 通常与 CPU 共享系统内存。GPU 通过内存控制器访问这些 DRAM，它同样属于这里的外部内存。即使内存与处理器封装得很近，也不等于 GPU 片上存储。</li>
 </ul>
-<p>TBDR：</p>
+<p>但“每个瓦片只写回一次”只是某些理想条件下的简化描述。实际访问次数取决于：</p>
 <ul>
-<li>第一阶段：几何分箱 → 按瓦片光栅化 → 片段着色 → G-buffer 数据留在瓦片缓存（不写回外部内存）。</li>
-<li>第二阶段：瓦片缓存直接使用这些 G-buffer 数据进行光照计算（无需读取外部 G-buffer）。</li>
+<li>附件是否需要加载和保存；</li>
+<li>渲染阶段如何划分；</li>
+<li>后续阶段是否需要读取结果；</li>
+<li>片上容量是否足够；</li>
+<li>是否发生中间数据溢出或存储。</li>
 </ul>
-<h2 id="TBR-的优势"><a href="#TBR-的优势" class="headerlink" title="TBR 的优势"></a>TBR 的优势</h2><ul>
-<li>大幅降低帧缓冲带宽。</li>
-<li>降低功耗、提高渲染速度。</li>
-<li>移动端共享内存、带宽贵，TBR 是最优方案。</li>
-<li>对纹理访问也有好处：一次处理一个瓦片，纹理访问局部性增强。</li>
-<li>相比通用帧缓冲缓存，TBR 需要更少片上缓存空间。</li>
+<h3 id="瓦片化内存-vs-TBR"><a href="#瓦片化内存-vs-TBR" class="headerlink" title="瓦片化内存 vs TBR"></a>瓦片化内存 vs TBR</h3><p>图像数据可以采用平铺、交错等布局，让二维空间中相邻的像素在存储地址上也更接近，从而改善缓存利用。这是内存布局问题。<br>TBR 则是渲染工作如何按屏幕区域组织的问题。</p>
+<p>两者可以配合，但不是同一个概念。IMR GPU 也可以使用平铺的颜色和深度数据布局，不能仅凭内存是否分块就判断架构。</p>
+<h1 id="深度、MSAA-与瓦片渲染"><a href="#深度、MSAA-与瓦片渲染" class="headerlink" title="深度、MSAA 与瓦片渲染"></a>深度、MSAA 与瓦片渲染</h1><p>深度缓冲保存的是用于深度比较的值，不应直接理解为“像素到相机的真实距离”。<br>它通常来自投影和深度映射。在透视投影下，深度值一般与相机空间距离呈非线性关系。</p>
+<p>渲染片段时，GPU 根据当前深度测试规则，判断它是否通过测试；是否更新深度，则由深度写入等状态决定。<br>常见不透明渲染会利用深度测试保留最近的可见表面。但透明绘制、深度预通道及特殊效果可能采用不同设置。</p>
+<h2 id="深度测试"><a href="#深度测试" class="headerlink" title="深度测试"></a>深度测试</h2><p>GPU 在满足条件时，可以提前进行深度测试或层次化深度剔除，减少隐藏片段的着色工作。<br>是否能提前测试、提前写深度，受到着色器行为和管线状态影响，例如：</p>
+<ul>
+<li>是否修改片段深度；</li>
+<li>是否存在丢弃片段；</li>
+<li>是否有需要保留的副作用。<br>因此，不能假设所有被遮挡片段都会执行片段着色器，也不能假设它们一定全部被提前消除。</li>
 </ul>
-<h2 id="TBR-的限制"><a href="#TBR-的限制" class="headerlink" title="TBR 的限制"></a>TBR 的限制</h2><ul>
-<li>引入渲染延迟：必须先 binning 再 rasterize。</li>
-<li>需要双缓冲以避免流水线停顿。</li>
-<li>对需要全局帧缓冲读取的功能不友好，如屏幕空间光线追踪、某些后处理。</li>
-<li>几何分箱本身也有成本，顶点着色器瓶颈场景可能受限。</li>
-<li>切换渲染目标、频繁读写 framebuffer 会迫使瓦片数据 flush。</li>
-</ul>
-<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><ul>
-<li>传统 IMR 带宽和功耗太高；瓦片渲染通过“先分箱、后按瓦片渲染”把大帧缓冲操作压缩到片上缓存</li>
-<li>这对移动 GPU 极为关键，且现代 API（如 Vulkan Subpasses、OpenGL ES Pixel Local Storage）都开始支持这种模式</li>
-<li>对于多采样和延迟渲染，瓦片化处理能把原本非常昂贵的带宽开销降到可控范围</li>
-<li>然而瓦片化也有规则和限制，开发者要避免频繁 framebuffer 读写、避免不适合的渲染模式</li>
-</ul>
+<h2 id="MSAA"><a href="#MSAA" class="headerlink" title="MSAA"></a>MSAA</h2><p>抗锯齿为一个像素保存多个覆盖及深度等样本，并根据需要保存颜色样本。<br>它不等于把整个画面按更高分辨率完整着色，也不要求片段着色器始终为每个样本单独运行。</p>
+<p>TBR 通常更有利于降低 MSAA 的额外带宽成本：在硬件和渲染配置允许时，多采样颜色与深度数据可以保留在片上，并在瓦片处理结束时完成 Resolve；如果后续不再需要这些样本数据，就可以避免将其完整写入外部内存。<br>如果后续不需要保留多采样附件，就可能只把 Resolve 后的结果存入外部内存。</p>
+<table>
+<thead>
+<tr>
+<th>环节</th>
+<th>传统 IMR</th>
+<th>TBR</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>多采样数据的读写</td>
+<td>经过缓存，必要时访问外部显存</td>
+<td>可以在处理瓦片时留在片上</td>
+</tr>
+<tr>
+<td>多个三角形覆盖同一区域</td>
+<td>可能增加多采样数据的外存访问</td>
+<td>多次更新可以在片上完成</td>
+</tr>
+<tr>
+<td>Resolve：将多样本合成最终像素</td>
+<td>可能需要读取显存中的多采样数据</td>
+<td>可以在瓦片结束时直接在片上完成</td>
+</tr>
+<tr>
+<td>最终存储</td>
+<td>取决于缓存、压缩及附件配置</td>
+<td>若不再需要样本数据，可以只保存合成后的颜色</td>
+</tr>
+</tbody></table>
+<h1 id="TBR、TBDR-与延迟着色的关系"><a href="#TBR、TBDR-与延迟着色的关系" class="headerlink" title="TBR、TBDR 与延迟着色的关系"></a>TBR、TBDR 与延迟着色的关系</h1><p>这几个概念最容易因为“Deferred”一词混淆。</p>
+<p>TBDR 是 Tile-Based Deferred Rendering，通常译为“基于瓦片的延迟渲染”。<br>在典型的 TBDR 架构语境中，“Deferred”强调将几何收集、分箱与后续瓦片处理分离，并可在瓦片内利用可见性处理，减少隐藏表面的着色。具体机制因 GPU 架构而异。</p>
+<p>Deferred Shading 则强调：先生成 G-buffer，再使用其中的表面属性计算光照。<br>它们不是同一件事。</p>
+<table>
+<thead>
+<tr>
+<th>术语</th>
+<th>核心含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TBR</td>
+<td>按瓦片组织渲染工作</td>
+</tr>
+<tr>
+<td>TBDR</td>
+<td>具有延后瓦片处理及相应可见性处理特征的瓦片架构，具体定义需结合硬件</td>
+</tr>
+<tr>
+<td>Deferred Shading</td>
+<td>先记录表面属性，再计算光照</td>
+</tr>
+</tbody></table>
+<p>TBDR 不要求使用 G-buffer，也可以运行前向渲染。</p>
+<p>常规延迟着色可能需要：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">写 G-buffer 到外部内存</span><br><span class="line">        ↓</span><br><span class="line">光照阶段重新读取 G-buffer</span><br></pre></td></tr></table></figure>
+<p>如果硬件、API 和渲染阶段组织允许，也可以在处理一个瓦片时完成：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">生成该瓦片的 G-buffer</span><br><span class="line">        ↓</span><br><span class="line">将数据保留在片上</span><br><span class="line">        ↓</span><br><span class="line">读取这些数据，计算该瓦片的光照</span><br><span class="line">        ↓</span><br><span class="line">保存最终颜色写入外部内存</span><br></pre></td></tr></table></figure>
+<p>这样可以减少中间 G-buffer 的外存读写。</p>
+<p>但能否实现，取决于片上容量、附件格式、采样方式、阶段依赖和 API 功能等条件。不能仅因为 GPU 是 TBR，就认为所有 G-buffer 都会自动留在片上。</p>
 <hr>
-<h1 id="Credits"><a href="#Credits" class="headerlink" title="Credits"></a>Credits</h1><p><a target="_blank" rel="noopener" href="https://blog.csdn.net/weixin_70073176/article/details/141165074">https://blog.csdn.net/weixin_70073176/article/details/141165074</a></p>
+<p>减少 Draw Call 主要针对 CPU 提交等成本，不一定减少像素着色；采用 TBR 不会自动解决复杂材质；采用延迟着色也不会自动消除阴影和透明物体的开销。</p>
+<table>
+<thead>
+<tr>
+<th>观察到的问题</th>
+<th>优先关注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UI 对象过多、布局更新昂贵</td>
+<td>对象管理、布局和更新机制</td>
+</tr>
+<tr>
+<td>CPU 提交绘制命令耗时高</td>
+<td>Draw Call、状态切换、剔除、批处理和实例化</td>
+</tr>
+<tr>
+<td>光源增加后 GPU 明显变慢</td>
+<td>渲染路径、光源筛选、阴影和着色成本</td>
+</tr>
+<tr>
+<td>透明叠加较多</td>
+<td>Overdraw、混合、排序和片段着色</td>
+</tr>
+<tr>
+<td>移动端颜色、深度带宽较高</td>
+<td>附件加载与保存、渲染阶段组织、片上数据利用</td>
+</tr>
+<tr>
+<td>延迟着色占用较多带宽</td>
+<td>G-buffer 格式、数量，以及是否支持瓦片内处理</td>
+</tr>
+<tr>
+<td>MSAA 成本较高</td>
+<td>样本数、附件保存、Resolve 和硬件实现</td>
+</tr>
+</tbody></table>
 
       
     </div>

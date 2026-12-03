@@ -29,7 +29,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://miaopasss.github.io/p1.png">
 <meta property="article:published_time" content="2026-02-11T07:17:32.000Z">
-<meta property="article:modified_time" content="2026-12-01T09:03:59.154Z">
+<meta property="article:modified_time" content="2026-12-03T02:48:19.727Z">
 <meta property="article:author" content="Haotian Luo">
 <meta property="article:tag" content="OOP">
 <meta name="twitter:card" content="summary">
@@ -203,7 +203,7 @@
                   <i class="far fa-calendar-check"></i>
                 </span>
                 <span class="post-meta-item-text">Edited on</span>
-                <time title="Modified: 2026-12-01 17:03:59" itemprop="dateModified" datetime="2026-12-01T17:03:59+08:00">2026-12-01</time>
+                <time title="Modified: 2026-12-03 10:48:19" itemprop="dateModified" datetime="2026-12-03T10:48:19+08:00">2026-12-03</time>
               </span>
             <span class="post-meta-item">
               <span class="post-meta-item-icon">
@@ -241,6 +241,10 @@
 <li><p>多态 Polymorphism<br>同一接口在不同情形下有不同的表现形式。简单来说，即父类指针或引用指向子类对象，并调用子类重写后的方法。<br>如果多个派生类同时实现了一个接口，通过实例化此接口也可以展现出多态的特性。</p>
 </li>
 </ul>
+<h1 id="虚函数"><a href="#虚函数" class="headerlink" title="虚函数"></a>虚函数</h1><p>当继承链中虚函数 &gt;&#x3D; 1，则在compile time编译时生成虚函数表vtable映射到虚函数<br>继承链中的每个包含虚函数的类都有一个属于自己的 vtable (虚函数表)<br>在runtime运行时，子类的构造函数中为vptr赋值指向vtable</p>
+<p>父类指针调用虚函数时，子类复写的虚函数被调用<br>查询vtable找到虚函数的入口地址并执行<br>父类指针指向子类对象，或父类引用绑定子类对象，父类对象vptr变成子类对象vptr，查询子类vtable</p>
+<h2 id="virtual-vs-new"><a href="#virtual-vs-new" class="headerlink" title="virtual vs. new"></a>virtual vs. new</h2><p><img src="/p1.png" title="不同情况下的同名函数"> <br></p>
+<p><u><strong>Note:</strong></u> <em>virtual</em> + <em>override</em> are resolved at runtime (so <em>override</em> really overrides <em>virtual</em> methods), while <em>new</em> just create new method with the same name, and hides the old, it is resolved at compile time -&gt; your compiler will call the method it ‘sees’.</p>
 <h2 id="编译时多态：编译器提前决定"><a href="#编译时多态：编译器提前决定" class="headerlink" title="编译时多态：编译器提前决定"></a>编译时多态：编译器提前决定</h2><ul>
 <li><strong>函数重载</strong>：同名函数有不同的参数类型。传入整数还是字符串，编译器根据参数表达式的类型选择对应函数。</li>
 <li><strong>模板</strong>：同一套逻辑用于不同类型，编译器根据模板参数生成或选择相应实现。<br>可以理解为：<strong>程序还没运行，调用的实现就已经确定了。</strong></li>
@@ -256,10 +260,6 @@
 <li><strong>静态类型</strong>：动物指针 -&gt; 编译器看到的类型。</li>
 <li><strong>动态类型</strong>：猫 -&gt; 它实际指向的对象类型。<br>因此，即使实际对象是猫，<strong>普通重载也不会自动按 “猫” 来选择</strong>；通过基类指针调用被重写的虚函数，才会根据实际对象执行猫的版本。</li>
 </ul>
-<h1 id="虚函数"><a href="#虚函数" class="headerlink" title="虚函数"></a>虚函数</h1><p>当继承链中虚函数 &gt;&#x3D; 1，则在compile time编译时生成虚函数表vtable映射到虚函数<br>继承链中的每个包含虚函数的类都有一个属于自己的 vtable (虚函数表)<br>在runtime运行时，子类的构造函数中为vptr赋值指向vtable</p>
-<p>父类指针调用虚函数时，子类复写的虚函数被调用<br>查询vtable找到虚函数的入口地址并执行<br>父类指针指向子类对象，或父类引用绑定子类对象，父类对象vptr变成子类对象vptr，查询子类vtable</p>
-<h2 id="virtual-vs-new"><a href="#virtual-vs-new" class="headerlink" title="virtual vs. new"></a>virtual vs. new</h2><p><img src="/p1.png" title="不同情况下的同名函数"> <br></p>
-<p><u><strong>Note:</strong></u> <em>virtual</em> + <em>override</em> are resolved at runtime (so <em>override</em> really overrides <em>virtual</em> methods), while <em>new</em> just create new method with the same name, and hides the old, it is resolved at compile time -&gt; your compiler will call the method it ‘sees’.</p>
 
     </div>
 
@@ -343,7 +343,7 @@
 
       <!--noindex-->
       <div class="post-toc-wrap sidebar-panel">
-          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#%E9%9D%A2%E5%90%91%E5%AF%B9%E8%B1%A1%E4%B8%89%E5%A4%A7%E7%89%B9%E6%80%A7"><span class="nav-number">1.</span> <span class="nav-text">面向对象三大特性</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%BC%96%E8%AF%91%E6%97%B6%E5%A4%9A%E6%80%81%EF%BC%9A%E7%BC%96%E8%AF%91%E5%99%A8%E6%8F%90%E5%89%8D%E5%86%B3%E5%AE%9A"><span class="nav-number">1.1.</span> <span class="nav-text">编译时多态：编译器提前决定</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%90%E8%A1%8C%E6%97%B6%E5%A4%9A%E6%80%81%EF%BC%9A%E6%A0%B9%E6%8D%AE%E5%AE%9E%E9%99%85%E5%AF%B9%E8%B1%A1%E5%86%B3%E5%AE%9A"><span class="nav-number">1.2.</span> <span class="nav-text">运行时多态：根据实际对象决定</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E8%99%9A%E5%87%BD%E6%95%B0"><span class="nav-number">2.</span> <span class="nav-text">虚函数</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#virtual-vs-new"><span class="nav-number">2.1.</span> <span class="nav-text">virtual vs. new</span></a></li></ol></li></ol></div>
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#%E9%9D%A2%E5%90%91%E5%AF%B9%E8%B1%A1%E4%B8%89%E5%A4%A7%E7%89%B9%E6%80%A7"><span class="nav-number">1.</span> <span class="nav-text">面向对象三大特性</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E8%99%9A%E5%87%BD%E6%95%B0"><span class="nav-number">2.</span> <span class="nav-text">虚函数</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#virtual-vs-new"><span class="nav-number">2.1.</span> <span class="nav-text">virtual vs. new</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%BC%96%E8%AF%91%E6%97%B6%E5%A4%9A%E6%80%81%EF%BC%9A%E7%BC%96%E8%AF%91%E5%99%A8%E6%8F%90%E5%89%8D%E5%86%B3%E5%AE%9A"><span class="nav-number">2.2.</span> <span class="nav-text">编译时多态：编译器提前决定</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%90%E8%A1%8C%E6%97%B6%E5%A4%9A%E6%80%81%EF%BC%9A%E6%A0%B9%E6%8D%AE%E5%AE%9E%E9%99%85%E5%AF%B9%E8%B1%A1%E5%86%B3%E5%AE%9A"><span class="nav-number">2.3.</span> <span class="nav-text">运行时多态：根据实际对象决定</span></a></li></ol></li></ol></div>
       </div>
       <!--/noindex-->
 
